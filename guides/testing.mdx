@@ -1,47 +1,54 @@
 ---
 title: "Test your integration"
 sidebarTitle: "Testing"
-description: "Validate payment routes, payment links, and local fiat orders with simulated test API keys."
+description: "Validate every Remitflex product — sandbox simulators for most rails, and a dedicated Stellar Testnet corridor for Ramps / SEPs."
 ---
 
-Use **`rmf_test_`** keys against `https://api.remitflex.io/v1`. Create keys in the [dashboard](https://dashboard.remitflex.io) with `api:read` and `api:write` (full access).
+Use **`rmf_test_`** keys against `https://api.remitflex.io/v1` for merchant APIs. Create keys in the [dashboard](https://dashboard.remitflex.io) with `api:read` and `api:write`.
 
 | | Test | Live |
 |---|------|------|
 | Key prefix | `rmf_test_` | `rmf_live_` |
 | Base URL | `https://api.remitflex.io/v1` | Same |
-| Providers | In-process simulators (no real Relay/PayCrest/StRails/on-chain) | Live Relay, PayCrest, StRails |
-
-Environment is encoded in the key prefix (or dashboard `X-Remitflex-Environment` header for JWT sessions). There is no separate sandbox hostname.
+| Most products | In-process simulators (no real Relay/PayCrest/StRails) | Live providers |
+| **Stellar Ramps / SEPs** | **Real Stellar Testnet** + mocked fiat | Locked until `RAMPS_LIVE_ENABLED` |
 
 ```bash
 export REMITFLEX_API_KEY="rmf_test_YOUR_KEY"
 export API_BASE="https://api.remitflex.io/v1"
 ```
 
+## Product test matrix
+
+| Product | How TEST works | Where to start |
+|---------|----------------|----------------|
+| [Payment links](/products/payment-links) | Simulated Relay deposit → auto-settle ~8s | [Payment link](#payment-link-invoice) |
+| [Payment routes](/products/payment-routes) | Simulated deposits, no on-chain send | [Payment route](#payment-route) |
+| [Swaps](/products/swaps) | Simulated provider path | API + dashboard |
+| [Local fiat](/products/fiat-rails) on/offramps | Simulated PayCrest / rates | [Offramp quote](#offramp-quote-local-fiat) |
+| [cNGN](/products/cngn) | StRails simulators / linked flows | [cNGN docs](/products/cngn) |
+| [Rates](/products/rates) | Simulated or manual FX tables | Fiat rates curl below |
+| [Customers](/products/customers) / [Transactions](/products/transactions) | Real Remitflex ledger rows in TEST | Dashboard + list APIs |
+| [Webhooks](/guides/webhooks) | Real outbound HTTPS on simulated events | [Webhooks](#webhooks) |
+| [Ramps + Stellar SEPs](/products/ramps) | **Real Testnet USDC** + **mocked MoMo/bank** | [Stellar corridor](#stellar-corridor-ramps--seps) |
+
 <Info>
-  All curl examples below use **`rmf_test_`** keys. They exercise Remitflex APIs end-to-end with **simulated** provider settlement — not testnet deposits or real fiat rails.
+  Sandbox curls below use **`rmf_test_`** keys and **simulated** Relay/PayCrest/StRails — not Stellar Testnet. The [Stellar corridor](#stellar-corridor-ramps--seps) is different: it hits the live anchor on **Testnet**.
 </Info>
 
-## Simulated settlement
+## Simulated settlement (Relay / PayCrest / StRails)
 
-Test mode never calls external Relay, PayCrest, or StRails APIs. Instead:
+Test mode for those providers never calls external APIs. Instead:
 
-1. **Create** — Your API call returns a simulated deposit address and provider id (for example `sim_relay_…`).
-2. **Auto-settle** — After about **8 seconds** (`SANDBOX_AUTO_SETTLE_MS`), the in-process simulator marks the request successful and fills synthetic tx hashes.
-3. **Sync** — Background jobs and read paths sync simulated status into your payment routes, collections, swaps, and offramps — same as live mode.
-4. **Force** — Skip the wait with `POST /v1/sandbox/simulate` (test environment only).
-
-Check simulator settings:
+1. **Create** — API returns a simulated deposit address and provider id (for example `sim_relay_…`).
+2. **Auto-settle** — After about **8 seconds** (`SANDBOX_AUTO_SETTLE_MS`), the simulator marks the request successful.
+3. **Sync** — Background jobs sync simulated status into routes, collections, swaps, offramps.
+4. **Force** — `POST /v1/sandbox/simulate` (test environment only).
 
 ```bash
 curl -s "$API_BASE/sandbox/status" \
   -H "Authorization: Bearer $REMITFLEX_API_KEY" | jq .
-```
 
-Force a provider request to complete immediately:
-
-```bash
 curl -s -X POST "$API_BASE/sandbox/simulate" \
   -H "Authorization: Bearer $REMITFLEX_API_KEY" \
   -H "Content-Type: application/json" \
@@ -51,9 +58,7 @@ curl -s -X POST "$API_BASE/sandbox/simulate" \
   }' | jq .
 ```
 
-Supported `provider` values: `relay`, `paycrest`, `strails`. Optional `status` overrides the default terminal status (for example `"failed"`).
-
-Requires a test key with an `api:write` secret key.
+Supported `provider` values: `relay`, `paycrest`, `strails`.
 
 ## Payment link (invoice)
 
@@ -73,7 +78,7 @@ curl -s -X POST "$API_BASE/collections" \
   }' | jq .
 ```
 
-Open the returned `payUrl`. The pay page shows a **simulated** deposit address. Settlement completes automatically (~8s) or when you call `/sandbox/simulate` with the Relay request id from the collection.
+Open the returned `payUrl`. Settlement completes automatically (~8s) or via `/sandbox/simulate`.
 
 ## Checkout link
 
@@ -91,8 +96,6 @@ curl -s -X POST "$API_BASE/collections" \
     "label": "Donate"
   }' | jq .
 ```
-
-Share the same `payUrl` for every visitor. Each quote creates a session — list them with `GET /collections/{collectionId}` (checkout parent UUID).
 
 ## Payment route
 
@@ -113,11 +116,7 @@ curl -s -X POST "$API_BASE/payment-routes" \
   }' | jq .
 ```
 
-Route deposits sync from the simulated Relay client — no on-chain transfer required.
-
-## Offramp quote
-
-Verify your key has `api:read`:
+## Offramp quote (local fiat)
 
 ```bash
 curl -s "$API_BASE/fiat/currencies" \
@@ -127,11 +126,9 @@ curl -s "$API_BASE/fiat/rates/USDC/10/NGN" \
   -H "Authorization: Bearer $REMITFLEX_API_KEY" | jq .
 ```
 
-Fiat rate and institution endpoints use simulators in test mode. See [Local fiat](/products/fiat-rails) for the full payout flow.
+See [Local fiat](/products/fiat-rails) for the full order flow.
 
 ## Webhooks
-
-Create a key with `api:write`, then register an HTTPS receiver:
 
 ```bash
 curl -s -X POST "$API_BASE/webhooks" \
@@ -140,18 +137,94 @@ curl -s -X POST "$API_BASE/webhooks" \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://example.com/webhooks/remitflex",
-    "events": ["swap.updated", "collection.updated"]
+    "events": ["swap.updated", "collection.updated", "ramp.transaction.updated"]
   }' | jq .
 ```
 
-Copy `secret` once, then `POST /webhooks/{webhookEndpointId}/test` to queue a `webhook.test` ping for **that endpoint** (`{webhookEndpointId}` is the RemitFlex webhook endpoint UUID from `POST /webhooks`; the test bypasses the event allowlist). Simulated settlements still emit real outbound webhooks to your endpoint. See [Webhooks](/guides/webhooks).
-
-If you register with a narrow `events` allowlist, money events still require those types to be listed — only the dedicated test ping is exempt.
+Then `POST /webhooks/{webhookEndpointId}/test`. See [Webhooks](/guides/webhooks).
 
 ## Retries
 
-Send `Idempotency-Key` on every mutating request. Reuse the same key to safely retry after a timeout; use a new key for each distinct operation.
+Send `Idempotency-Key` on every mutating request.
+
+---
+
+## Stellar corridor (Ramps + SEPs)
+
+This corridor is **not** the Relay sandbox. It uses:
+
+| Layer | TEST behaviour |
+|-------|----------------|
+| Stellar | **Real Testnet** Horizon payments (USDC issuer + Remitflex anchor) |
+| Fiat (MoMo / bank) | **Fully mocked** — auto-advanced on create (on-ramp) or after deposit (off-ramp) |
+| KYC | Shared **Continue as test user** (or email OTP in TEST) |
+| LIVE | Locked (`RAMPS_LIVE_ENABLED=false`) |
+
+**Home domain:** `api.remitflex.io`  
+**Interactive UI:** `https://dashboard.remitflex.io/sep24/:sessionId`  
+**Hosted ramps:** `https://dashboard.remitflex.io/ramps`
+
+```bash
+curl -s https://api.remitflex.io/.well-known/stellar.toml
+curl -s https://api.remitflex.io/sep24/info
+```
+
+Product reference: [Ramps & Stellar anchor](/products/ramps).
+
+### Verified production on-ramp (2026-09-22)
+
+End-to-end on **`api.remitflex.io`** with TEST fiat mocks + real Testnet USDC delivery:
+
+1. Fiat leg mocked → `crypto_delivery_pending`
+2. Anchor sent USDC on Stellar Testnet
+3. Transaction completed with on-chain hash
+
+| Ramp tx | Amount | Destination | Stellar tx |
+|---------|--------|-------------|------------|
+| `f183cb9f-d8a2-46c7-b3c2-5e87783bef2d` | **99 USDC** | `GDKDPIXYI25TJ2R6XVGJB42OM4LKZDDLERIREY35KAVYBJK4WKCFFQWA` | [`4cfce49b…0de668`](https://stellar.expert/explorer/testnet/tx/4cfce49b38d76133f97083050ea120ae0710ba441162bda8f90764de5c0de668) |
+| `ed895647-8e16-4539-af0b-88a465ee175e` | **0.99 USDC** | same | [`5ce67d6a…1f4ea7`](https://stellar.expert/explorer/testnet/tx/5ce67d6a4049a36d4706983bd880cf2054e6c93c0aa22c243295637fcb1f4ea7) |
+
+API logs (excerpt):
+
+```text
+TEST mock: on-ramp f183cb9f-… fiat leg advanced to crypto_delivery_pending
+Stellar payment sent: 4cfce49b… (99.00000000 USDC → GDKDPIXYI…)
+Delivered 99.00000000 USDC on Stellar for ramp transaction f183cb9f-…
+```
+
+### Repeat the Stellar on-ramp yourself
+
+<Steps>
+  <Step title="FX rate">
+    Ensure `GHS/USDC` exists (platform admin `PATCH /v1/admin/ops/fx-rates/manual/GHS%2FUSDC`).
+  </Step>
+  <Step title="Wallet">
+    Testnet account + Friendbot XLM + **USDC trustline** to the issuer in `stellar.toml`.
+  </Step>
+  <Step title="Auth">
+    Dashboard `/ramps` → Continue as test user, **or** Demo Wallet home domain `api.remitflex.io` → SEP-10 → SEP-24 deposit popup.
+  </Step>
+  <Step title="Quote + confirm">
+    Buy (on-ramp): amount in GHS → Get quote → destination = your Testnet `G…` → Confirm.
+  </Step>
+  <Step title="Expect">
+    Status moves through mocked fiat to Stellar delivery; USDC appears in the wallet; hash on [Stellar Expert Testnet](https://stellar.expert/explorer/testnet).
+  </Step>
+</Steps>
+
+### Off-ramp (sell USDC) on Testnet
+
+1. Create off-ramp quote/tx (SEP-24 withdraw or `/ramps`).
+2. Send **USDC** to the anchor account with the **exact memo** from deposit instructions.
+3. Deposit monitor + TEST KYT pass → **fiat payout mocked** → `completed`.
+
+### Demo Wallet notes
+
+- Desktop Chrome; home domain **`api.remitflex.io`**
+- Prefer **SEP-24** (not SEP-6)
+- Allow pop-ups for the Remitflex interactive window
+- CORS allows `demo-wallet.stellar.org`; SEP-10 accepts JSON and form-urlencoded bodies
 
 <Warning>
-  Do not commit API keys to git or expose them in client-side code. Revoke compromised keys in the dashboard.
+  Do not commit API keys or Stellar secret keys. LIVE ramps stay disabled until ops enable them.
 </Warning>
