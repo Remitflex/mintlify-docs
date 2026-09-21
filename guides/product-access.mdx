@@ -1,0 +1,44 @@
+---
+title: "Product access"
+sidebarTitle: "Product access"
+description: "Request and approve org-level access to Remitflex products."
+---
+
+Remitflex gates money products per organisation. API key **scopes** control what a key can call; **entitlements** control whether the org may use a product at all.
+
+## Product codes
+
+| Code | Product |
+|------|---------|
+| `payment_links` | Collections |
+| `payment_routes` | Payment routes + deposits |
+| `swaps` | Swaps |
+| `offramps` / `onramps` | Local fiat |
+| `ramps` | Ramps (buy/sell + Stellar SEPs) |
+| `cngn` | cNGN rails |
+| `webhooks` | Outbound webhook CRUD |
+
+Customers, transactions, API keys, and public `/v1/pay/*` are not gated.
+
+## Merchant flow
+
+1. List status: `GET /v1/me/features`
+2. Request access: `POST /v1/features/:code/request`
+3. Wait for platform admin approval
+4. Dashboard **Settings → Features** shows Request / Pending / Approved
+
+If you call a gated route without approval, the API returns **403** with `errors.code: feature_not_entitled`.
+
+## Platform admin
+
+Approve, deny, or **disable** (revoke) via `/v1/admin/ops/features/*` (platform admin JWT), or in the admin dashboard **Features** page.
+
+| Method | Path |
+|--------|------|
+| `GET` | `/v1/admin/ops/features/requests?status=pending` |
+| `GET` | `/v1/admin/ops/features/entitlements?status=approved` |
+| `POST` | `/v1/admin/ops/features/requests/:id/approve` |
+| `POST` | `/v1/admin/ops/features/requests/:id/deny` |
+| `POST` | `/v1/admin/ops/features/:orgId/:code/revoke` |
+
+See also [Authentication](/authentication) and internal `remitflex-api/doc/features.md`.

@@ -2573,6 +2573,70 @@ components:
         message: Invalid API key
 
 paths:
+  /me/features:
+    get:
+      operationId: listMyFeatures
+      summary: List product entitlements for the current org
+      description: |
+        Returns the product catalog with entitlement status (`none` | `pending` | `approved` | `denied`).
+        Separate from API key scopes — see Product access guide.
+      tags: [Features]
+      security:
+        - ApiKeyAuth: []
+      responses:
+        "200":
+          description: Feature catalog with status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string }
+                        name: { type: string }
+                        description: { type: string, nullable: true }
+                        gated: { type: boolean }
+                        status:
+                          type: string
+                          enum: [none, pending, approved, denied]
+  /features/{code}/request:
+    post:
+      operationId: requestFeatureAccess
+      summary: Request access to a gated product
+      description: Requires `api:write` when using an API key. JWT dashboard users may also call this.
+      tags: [Features]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [payment_links, payment_routes, swaps, offramps, onramps, cngn, webhooks]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Request created or existing pending returned
+        "403":
+          description: feature_not_entitled does not apply on request; other auth failures
   /customers:
     get:
       operationId: listCustomers

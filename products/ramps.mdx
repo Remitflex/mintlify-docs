@@ -1,0 +1,98 @@
+---
+title: "Ramps & Stellar anchor"
+sidebarTitle: "Ramps"
+description: "Buy and sell USDC against local African currencies via Remitflex Ramps — REST API, embedded widget, or Stellar SEP wallet flows."
+---
+
+Remitflex **Ramps** let end customers move between local fiat (GHS, NGN, and more as corridors open) and **USDC on Stellar**. You can integrate as:
+
+| Surface | Who uses it | Entry point |
+|---------|-------------|-------------|
+| **Ramp API** | Your backend | `/v1/ramps/*`, `/v1/ramp-customers/*` |
+| **Embedded widget** | Your web app | Hosted RampFlow / embed |
+| **Stellar SEPs** | Stellar wallets (Demo Wallet, Freighter, etc.) | SEP-1/10/12/24 on the Remitflex home domain |
+
+Ramps are **environment-isolated** (`TEST` | `LIVE`). LIVE is locked until you explicitly enable it (`RAMPS_LIVE_ENABLED`). Testnet USDC only until LIVE is approved.
+
+<Tip>
+  Local bank payouts without a Remitflex-managed ramp customer still use [Local fiat](/products/fiat-rails). Ramps are the customer-facing buy/sell product (KYC, quotes, Stellar settlement).
+</Tip>
+
+## Product entitlement
+
+Request access with product code **`ramps`** — see [Product access](/guides/product-access).
+
+## Environments
+
+| Environment | Network | Purpose |
+|-------------|---------|---------|
+| `TEST` | Stellar **Testnet** | Wallet integration, SEP compliance, end-to-end dry runs |
+| `LIVE` | Stellar **Pubnet** (when enabled) | Production volume — gated |
+
+TEST uses a shared disposable customer (`Continue as test user`) so wallets can complete flows without collecting email. LIVE requires real KYC.
+
+## Stellar SEPs (anchor)
+
+Remitflex publishes a Stellar **home domain** and SEP endpoints so compliant wallets can discover and drive deposits/withdrawals.
+
+| SEP | Path | Role |
+|-----|------|------|
+| **SEP-1** | `GET /.well-known/stellar.toml` | Anchor discovery |
+| **SEP-10** | `GET/POST /sep10/auth` | Challenge + JWT |
+| **SEP-12** | `GET/PUT /sep12/customer` | KYC customer status |
+| **SEP-24** | `/sep24/*` | Interactive deposit / withdraw |
+| **SEP-38** | `GET /sep38/info`, `GET /sep38/price` | Quotes (thin adapter) |
+| **SEP-6** | `GET /sep6/info`, `GET /sep6/transactions` | Transfer info (thin adapter) |
+
+Interactive SEP-24 sessions open the hosted UI at `/sep24/:sessionId` (RampFlow), which binds the Stellar account to a Remitflex ramp customer and runs the same quote → KYC → settlement path as the REST/embed surfaces.
+
+### Testnet home domain
+
+Configure wallets with the Remitflex **test** home domain (e.g. `stellar-test.remitflex.io`). The TOML points `WEB_AUTH_ENDPOINT`, `TRANSFER_SERVER_SEP0024`, `KYC_SERVER`, and `ANCHOR_QUOTE_SERVER` at the public API origin.
+
+```bash
+curl -s https://stellar-test.remitflex.io/.well-known/stellar.toml
+```
+
+Point Demo Wallet (or any SEP-24 client) at that home domain, authenticate with SEP-10, then start an interactive deposit or withdraw.
+
+### Wallet test flow
+
+<Steps>
+  <Step title="Discover">
+    Fetch `stellar.toml` from the home domain and confirm SEP-10 / SEP-24 URLs.
+  </Step>
+  <Step title="Authenticate">
+    Complete SEP-10 challenge/response; keep the JWT for SEP-12 and SEP-24 calls.
+  </Step>
+  <Step title="KYC (optional on TEST)">
+    `PUT /sep12/customer` if required; on TEST you can continue as the shared test user in the interactive UI.
+  </Step>
+  <Step title="Interactive transfer">
+    `POST /sep24/transactions/deposit/interactive` or `.../withdraw/interactive`, then open the returned URL.
+  </Step>
+  <Step title="Track">
+    Poll `GET /sep24/transaction` / `GET /sep24/transactions`, or reconcile via ramp transaction history in the UI.
+  </Step>
+</Steps>
+
+## Merchant Ramp API (overview)
+
+Typical path for your own app (not a Stellar wallet):
+
+1. Authenticate a **ramp customer** (email OTP or test user on TEST)
+2. Create a **quote**
+3. Create a **transaction** (buy = local → USDC, sell = USDC → local)
+4. Follow deposit instructions / payout status until `COMPLETED`
+
+Scopes: `api:read`, `api:write`. Org must be entitled to `ramps`.
+
+Webhook events include `ramp.transaction.updated` when status changes.
+
+## What is live today
+
+- Stellar **Testnet** USDC deposits and payouts (chain plumbing + SEP surface)
+- Interactive SEP-24 UI with transaction history
+- LIVE environment **locked** until ops enable it
+
+Fiat collection/payout partners continue to expand per corridor; check [Networks & corridors](/concepts/networks-and-corridors) as rails open.

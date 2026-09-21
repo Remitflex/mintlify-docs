@@ -17,6 +17,7 @@ You integrate with Remitflex. We handle wallets, FX, cross-chain routing, and lo
 | EURC ↔ USDC on Solana (treasury) | [Swaps](/products/swaps) | `POST /v1/swaps` |
 | Stablecoin → local bank | [Local fiat](/products/fiat-rails) | `POST /v1/offramps` |
 | Local bank → stablecoin wallet | [Local fiat](/products/fiat-rails) | `POST /v1/onramps` |
+| Buy/sell USDC (API, embed, or Stellar wallets) | [Ramps](/products/ramps) | `/v1/ramps/*`, SEPs |
 | NGN VA + cNGN wallet (convert / payout) | [cNGN](/products/cngn) | `/v1/cngn/*` |
 | Live FX quotes | [Rates](/products/rates) | `/v1/fiat/rates/...` or `/v1/rates/...` |
 | Reconcile everything | [Transactions](/products/transactions) | `GET /v1/transactions` |
@@ -42,8 +43,9 @@ See [Networks & corridors](/concepts/networks-and-corridors) and the [corridor m
 
 1. **Collect globally** — payment link or route into USDC/USDT (or Solana EURC)
 2. **Hold** in stablecoin treasury
-3. **Pay locally** — offramp to a bank account, or cNGN payout from a customer wallet
-4. **Reconcile** with `GET /v1/transactions`
+3. **Pay locally** — offramp to a bank account, cNGN payout, or [Ramps](/products/ramps) sell-to-fiat
+4. **On-ramp** — [Ramps](/products/ramps) buy USDC (API / embed / Stellar wallet), or local fiat onramps
+5. **Reconcile** with `GET /v1/transactions`
 
 ## How it works
 

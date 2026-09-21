@@ -99,6 +99,12 @@ New keys should use only these scopes. Existing keys with older product scopes (
 
 Default for backend integrations: **full access** (`api:read` + `api:write`).
 
+## Product entitlements
+
+Separate from API key scopes, Remitflex gates products per organisation (`payment_links`, `payment_routes`, `swaps`, `offramps`, `onramps`, `cngn`, `webhooks`). If a product is gated and your org is not approved, gated routes return **403** with `errors.code: feature_not_entitled`.
+
+Merchants can list status with `GET /v1/me/features` and request access with `POST /v1/features/:code/request` (JWT or API key with `api:write`). Platform admins approve or deny via `/v1/admin/ops/features/*`.
+
 ## Idempotency
 
 Mutating requests authenticated with an **API key** (`POST`, `PUT`, `PATCH`, `DELETE`) require an `Idempotency-Key` header. See [Idempotency](/api-reference/idempotency) for details.
@@ -127,7 +133,7 @@ Webhook endpoint CRUD (`/v1/webhooks`) accepts **JWT or** API keys with `api:rea
 | HTTP | Typical cause |
 |------|----------------|
 | `401` | Missing, invalid, expired, or revoked API key |
-| `403` | Valid key but missing required scope (`Missing required scopes: api:write`) |
+| `403` | Valid key but missing required scope (`Missing required scopes: api:write`), or org not entitled to a gated product (`feature_not_entitled`) |
 | `400` | Missing `Idempotency-Key` on a mutating API-key request |
 
 ## Security best practices
