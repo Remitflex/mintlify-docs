@@ -183,6 +183,7 @@ End-to-end on **`api.remitflex.io`** with TEST fiat mocks + real Testnet USDC de
 |---------|--------|-------------|------------|
 | `f183cb9f-d8a2-46c7-b3c2-5e87783bef2d` | **99 USDC** | `GDKDPIXYI25TJ2R6XVGJB42OM4LKZDDLERIREY35KAVYBJK4WKCFFQWA` | [`4cfce49b…0de668`](https://stellar.expert/explorer/testnet/tx/4cfce49b38d76133f97083050ea120ae0710ba441162bda8f90764de5c0de668) |
 | `ed895647-8e16-4539-af0b-88a465ee175e` | **0.99 USDC** | same | [`5ce67d6a…1f4ea7`](https://stellar.expert/explorer/testnet/tx/5ce67d6a4049a36d4706983bd880cf2054e6c93c0aa22c243295637fcb1f4ea7) |
+| `c66aaff2-2660-46df-8fce-d32ab5443730` | **0.99 USDC** | same | [`8bbb3c70…997412`](https://stellar.expert/explorer/testnet/tx/8bbb3c70433a86007dd560f30887dfc55e4f31748369d338c09515c991997412) |
 
 API logs (excerpt):
 
@@ -190,9 +191,23 @@ API logs (excerpt):
 TEST mock: on-ramp f183cb9f-… fiat leg advanced to crypto_delivery_pending
 Stellar payment sent: 4cfce49b… (99.00000000 USDC → GDKDPIXYI…)
 Delivered 99.00000000 USDC on Stellar for ramp transaction f183cb9f-…
+
+TEST mock: on-ramp c66aaff2-… fiat leg advanced to crypto_delivery_pending
+Stellar payment sent: 8bbb3c70… (0.99000000 USDC → GDKDPIXYI…)
+Delivered 0.99000000 USDC on Stellar for ramp transaction c66aaff2-…
 ```
 
-### Repeat the Stellar on-ramp yourself
+### How to test (quick guide)
+
+| Step | Action |
+|------|--------|
+| 1 | Use the **product matrix** above for links/routes/fiat; use this Stellar section for Ramps/SEPs |
+| 2 | Dashboard `/ramps` (test user) **or** Demo Wallet home domain `api.remitflex.io` → SEP-24 |
+| 3 | Confirm on-ramp → API logs show `TEST mock: … crypto_delivery_pending` then `Stellar payment sent` |
+| 4 | Check wallet balance + [Stellar Expert Testnet](https://stellar.expert/explorer/testnet) for the hash |
+
+### Repeat step-by-step
+
 
 <Steps>
   <Step title="FX rate">
