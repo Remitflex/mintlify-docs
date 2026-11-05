@@ -12,8 +12,6 @@ info:
     **Idempotency:** Mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) require an `Idempotency-Key` header when authenticated with an API key.
 
 servers:
-  - url: http://localhost:4000/v1
-    description: Local development
   - url: https://api.remitflex.io/v1
     description: Production
 
@@ -1794,8 +1792,8 @@ components:
           outTxHashes: []
           failReason: null
           successRedirectUrl: null
-          payUrl: https://pay.remitflex.io/a1b2c3d4-e5f6-7890-abcd-ef1234567891
-          embedUrl: https://pay.remitflex.io/embed/a1b2c3d4-e5f6-7890-abcd-ef1234567891
+          payUrl: https://dashboard.remitflex.io/pay/a1b2c3d4-e5f6-7890-abcd-ef1234567891
+          embedUrl: https://dashboard.remitflex.io/embed/a1b2c3d4-e5f6-7890-abcd-ef1234567891
           embedConfig:
             layout: default
           quoteValidUntil: null
@@ -1861,8 +1859,8 @@ components:
           outTxHashes: []
           failReason: null
           successRedirectUrl: https://example.com/thanks
-          payUrl: https://pay.remitflex.io/b2c3d4e5-f6a7-8901-bcde-f12345678902
-          embedUrl: https://pay.remitflex.io/embed/b2c3d4e5-f6a7-8901-bcde-f12345678902
+          payUrl: https://dashboard.remitflex.io/pay/b2c3d4e5-f6a7-8901-bcde-f12345678902
+          embedUrl: https://dashboard.remitflex.io/embed/b2c3d4e5-f6a7-8901-bcde-f12345678902
           embedConfig:
             layout: minimal
             accentColor: "#0F766E"
@@ -1891,7 +1889,7 @@ components:
                 network: Solana
                 symbol: USDC
                 address: "2dudFU32c5wsRpfRZDXBAJFirHC4hindqpKSCwwtDaAB"
-              payUrl: https://pay.remitflex.io/a1b2c3d4-e5f6-7890-abcd-ef1234567891
+              payUrl: https://dashboard.remitflex.io/pay/a1b2c3d4-e5f6-7890-abcd-ef1234567891
               createdAt: "2026-06-26T09:00:00.000Z"
             - id: b2c3d4e5-f6a7-8901-bcde-f12345678902
               status: active
@@ -1907,7 +1905,7 @@ components:
                 network: Solana
                 symbol: USDC
                 address: "2dudFU32c5wsRpfRZDXBAJFirHC4hindqpKSCwwtDaAB"
-              payUrl: https://pay.remitflex.io/b2c3d4e5-f6a7-8901-bcde-f12345678902
+              payUrl: https://dashboard.remitflex.io/pay/b2c3d4e5-f6a7-8901-bcde-f12345678902
               createdAt: "2026-06-26T08:00:00.000Z"
           total: 2
 
