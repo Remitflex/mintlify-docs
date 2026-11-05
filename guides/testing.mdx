@@ -24,7 +24,6 @@ export API_BASE="https://api.remitflex.io/v1"
 |---------|----------------|----------------|
 | [Payment links](/products/payment-links) | Simulated Relay deposit → auto-settle ~8s | [Payment link](#payment-link-invoice) |
 | [Payment routes](/products/payment-routes) | Simulated deposits, no on-chain send | [Payment route](#payment-route) |
-| [Swaps](/products/swaps) | Simulated provider path | API + dashboard |
 | [Local fiat](/products/fiat-rails) on/offramps | Simulated PayCrest / rates | [Offramp quote](#offramp-quote-local-fiat) |
 | [cNGN](/products/cngn) | StRails simulators / linked flows | [cNGN docs](/products/cngn) |
 | [Rates](/products/rates) | Simulated or manual FX tables | Fiat rates curl below |
@@ -42,7 +41,7 @@ Test mode for those providers never calls external APIs. Instead:
 
 1. **Create** — API returns a simulated deposit address and provider id (for example `sim_relay_…`).
 2. **Auto-settle** — After about **8 seconds** (`SANDBOX_AUTO_SETTLE_MS`), the simulator marks the request successful.
-3. **Sync** — Background jobs sync simulated status into routes, collections, swaps, offramps.
+3. **Sync** — Background jobs sync simulated status into routes, collections, offramps.
 4. **Force** — `POST /v1/sandbox/simulate` (test environment only).
 
 ```bash
@@ -137,7 +136,7 @@ curl -s -X POST "$API_BASE/webhooks" \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://example.com/webhooks/remitflex",
-    "events": ["swap.updated", "collection.updated", "ramp.transaction.updated"]
+    "events": ["collection.updated", "ramp.transaction.updated"]
   }' | jq .
 ```
 

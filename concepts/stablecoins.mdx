@@ -22,7 +22,6 @@ Local fiat products (offramps and onramps) bridge stablecoins to bank accounts i
 | Product | Assets |
 |---------|--------|
 | **Payment routes & links** | Settle to Base USDC/USDT or Solana USDC/USDT/EURC — see [corridor matrix](/concepts/corridor-matrix) |
-| **Swaps** | Solana EURC ↔ USDC |
 | **cNGN** | CNGN, USDC, USDT on Base (customer wallet) |
 | **Offramps** | Stablecoin in (e.g. USDC on Base) → local fiat out |
 | **Onramps** | Local fiat in (e.g. NGN) → stablecoin out (e.g. USDC) |
@@ -43,7 +42,7 @@ curl https://api.remitflex.io/v1/fiat/currencies \
 
 **USDC** — USD-pegged stablecoin. Default for treasury, diaspora pay-ins, and local fiat offramps. Broad liquidity on Solana and EVM chains.
 
-**EURC** — EUR-pegged stablecoin on Solana (settlement and [swaps](/products/swaps)). Useful when your counterparty needs euros without a USD→EUR conversion step.
+**EURC** — EUR-pegged stablecoin on Solana (settlement). Useful when your counterparty needs euros without a USD→EUR conversion step.
 
 **USDT** — Available on some corridors depending on chain. Check [Networks & corridors](/concepts/networks-and-corridors) for your route.
 
@@ -53,8 +52,8 @@ curl https://api.remitflex.io/v1/fiat/currencies \
 
 Remitflex handles deposit addresses, on-chain execution, bank disbursement, and status tracking. Your integration:
 
-1. Creates a payment route, payment link, swap, offramp, onramp, or cNGN order (optionally tied to a [customer](/products/customers))
+1. Creates a payment route, payment link, offramp, onramp, or cNGN order (optionally tied to a [customer](/products/customers))
 2. Funds the order or shares deposit details with the payer
 3. Polls status or reads the [transactions ledger](/products/transactions)
 
-See product guides: [Payment routes](/products/payment-routes), [Payment links](/products/payment-links), [Swaps](/products/swaps), [Local fiat](/products/fiat-rails), [cNGN](/products/cngn).
+See product guides: [Payment routes](/products/payment-routes), [Payment links](/products/payment-links), [Local fiat](/products/fiat-rails), [cNGN](/products/cngn).

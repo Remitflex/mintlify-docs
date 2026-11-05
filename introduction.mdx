@@ -14,12 +14,11 @@ You integrate with Remitflex. We handle wallets, FX, cross-chain routing, and lo
 |-----------|-----|-----|
 | Shareable invoice / checkout URL | [Payment links](/products/payment-links) | `POST /v1/collections` |
 | Persistent deposit address | [Payment routes](/products/payment-routes) | `POST /v1/payment-routes` |
-| EURC ↔ USDC on Solana (treasury) | [Swaps](/products/swaps) | `POST /v1/swaps` |
 | Stablecoin → local bank | [Local fiat](/products/fiat-rails) | `POST /v1/offramps` |
 | Local bank → stablecoin wallet | [Local fiat](/products/fiat-rails) | `POST /v1/onramps` |
 | Buy/sell USDC (API, embed, or Stellar wallets) | [Ramps](/products/ramps) | `/v1/ramps/*`, SEPs |
 | NGN VA + cNGN wallet (convert / payout) | [cNGN](/products/cngn) | `/v1/cngn/*` |
-| Live FX quotes | [Rates](/products/rates) | `/v1/fiat/rates/...` or `/v1/rates/...` |
+| Live FX quotes | [Rates](/products/rates) | `/v1/fiat/rates/...` |
 | Reconcile everything | [Transactions](/products/transactions) | `GET /v1/transactions` |
 
 See [Networks & corridors](/concepts/networks-and-corridors) and the [corridor matrix](/concepts/corridor-matrix) before collecting crypto.
@@ -43,7 +42,7 @@ See [Networks & corridors](/concepts/networks-and-corridors) and the [corridor m
 
 ## Typical African flows
 
-1. **Collect globally** — payment link or route into USDC/USDT (or Solana EURC)
+1. **Collect globally** — payment link or route into USDC/USDT (or EURC on Solana)
 2. **Hold** in stablecoin treasury
 3. **Pay locally** — offramp to a bank account, cNGN payout, or [Ramps](/products/ramps) sell-to-fiat
 4. **On-ramp** — [Ramps](/products/ramps) buy USDC (API / embed / Stellar wallet), or local fiat onramps
@@ -58,7 +57,7 @@ flowchart LR
   end
   subgraph Products["Products"]
     Collect[Links and routes]
-    Convert[Swaps and rates]
+    Convert[Rates]
     Local[Fiat and cNGN]
   end
   subgraph Ledger["Ledger"]

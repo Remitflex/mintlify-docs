@@ -1,7 +1,7 @@
 ---
 title: "Transactions ledger"
 sidebarTitle: "Transactions"
-description: "Unified local ledger of payment routes, payment links, swaps, local fiat, and cNGN."
+description: "Unified local ledger of payment routes, payment links, local fiat, and cNGN."
 ---
 
 **Scope:** `api:read`  
@@ -12,7 +12,6 @@ One endpoint for reconciliation across Remitflex products. Returns up to 200 rec
 | `kind` | Product |
 |--------|---------|
 | `payment_route` | Cross-chain route deposit |
-| `swap` | Solana EURC↔USDC swap |
 | `collection` | Payment link |
 | `offramp` | Local fiat payout (`/v1/offramps`) |
 | `onramp` | Local fiat deposit (`/v1/onramps`) |
@@ -37,7 +36,6 @@ For product-specific history, the same `?customerId=` filter is on:
 - Local fiat: `/v1/offramps`, `/v1/onramps`
 - Payment routes: `/v1/payment-routes`, `/v1/payment-routes/deposits`
 - Payment links: `/v1/collections`
-- Swaps: `/v1/swaps`
 
 See [cNGN](/products/cngn) and [Local fiat](/products/fiat-rails).
 

@@ -104,4 +104,4 @@ The returned `id` works for the whole transaction. `GET /sep24/transaction?id=<i
 
 Merchants set on/off, markup and limits on the **Ramps** page in the [dashboard](https://dashboard.remitflex.io), or with `GET/PATCH /v1/org/ramps-config`.
 
-The page gives each merchant a link, `https://dashboard.remitflex.io/ramps?org=<org id>`. Customers using it see the merchant's name and get its settings, and their quotes and transactions are credited to the merchant, who can list them with `GET /v1/org/ramps/transactions` and receive `ramp.*` [webhooks](/guides/webhooks).
+The page gives each merchant a link, `https://dashboard.remitflex.io/ramps?org=<org id>`. Customers using it see the merchant's name and get its settings, and their quotes and transactions are credited to the merchant, who can list them with `GET /v1/org/ramps/transactions` and receive `ramp.quote.created`, `ramp.transaction.created` and `ramp.transaction.updated` [webhooks](/guides/webhooks).

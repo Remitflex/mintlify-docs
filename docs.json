@@ -76,7 +76,6 @@
           {
             "group": "Convert & FX",
             "pages": [
-              "products/swaps",
               "products/rates"
             ]
           },
@@ -210,23 +209,6 @@
             ]
           },
           {
-            "group": "Swap rates (Solana)",
-            "pages": [
-              "GET /rates",
-              "GET /rates/currencies",
-              "GET /rates/{from}/{to}"
-            ]
-          },
-          {
-            "group": "Swaps",
-            "pages": [
-              "GET /swaps",
-              "POST /swaps",
-              "GET /swaps/{swapId}",
-              "POST /swaps/{swapId}/cancel"
-            ]
-          },
-          {
             "group": "cNGN",
             "pages": [
               "POST /cngn/customers/{customerId}/enable",
@@ -278,6 +260,19 @@
               "POST /notifications/{notificationId}/read",
               "POST /notifications/read-all"
             ]
+          },
+          {
+            "group": "API keys",
+            "pages": [
+              "POST /api-keys/publishable"
+            ]
+          },
+          {
+            "group": "Sandbox",
+            "pages": [
+              "GET /sandbox/status",
+              "POST /sandbox/simulate"
+            ]
           }
         ]
       }
@@ -308,6 +303,18 @@
       "source": "/concepts/african-corridors",
       "destination": "/introduction#typical-african-flows",
       "permanent": true
+    },
+    {
+      "source": "/products/swaps",
+      "destination": "/products/rates"
+    },
+    {
+      "source": "/api-reference/swaps/:slug*",
+      "destination": "/api-reference/overview"
+    },
+    {
+      "source": "/api-reference/swap-rates-solana/:slug*",
+      "destination": "/api-reference/overview"
     }
   ],
   "footer": {

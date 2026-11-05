@@ -1,10 +1,14 @@
 ---
 title: "Product access"
 sidebarTitle: "Product access"
-description: "Request and approve org-level access to Remitflex products."
+description: "How organisations get access to Remitflex products."
 ---
 
-Remitflex gates money products per organisation. API key **scopes** control what a key can call; **entitlements** control whether the org may use a product at all.
+API key **scopes** control what a key can call. Product access controls whether your organisation can use a product at all.
+
+<Info>
+  Approvals are paused at the moment, so every visible product is open to every organisation with no request needed. A product can also be hidden, which removes it from the dashboard and blocks its API.
+</Info>
 
 ## Product codes
 
@@ -12,33 +16,34 @@ Remitflex gates money products per organisation. API key **scopes** control what
 |------|---------|
 | `payment_links` | Collections |
 | `payment_routes` | Payment routes + deposits |
-| `swaps` | Swaps |
 | `offramps` / `onramps` | Local fiat |
-| `ramps` | Ramps (buy/sell + Stellar SEPs) |
+| `ramps` | Ramps merchant settings and transactions (`/v1/org/ramps*`) and merchant links. The Ramp API and Stellar SEPs don't use this |
+| `fiat_settlement` | Beneficiaries and manual fiat settlements |
 | `cngn` | cNGN rails |
-| `webhooks` | Outbound webhook CRUD |
+| `webhooks` | Webhook endpoints |
 
 Customers, transactions, API keys, and public `/v1/pay/*` are not gated.
 
 ## Merchant flow
 
-1. List status: `GET /v1/me/features`
-2. Request access: `POST /v1/features/:code/request`
-3. Wait for platform admin approval
-4. Dashboard **Settings → Features** shows Request / Pending / Approved
+- List products and status: `GET /v1/me/features`. `accessible` says whether you can use a product now; `status` is your request status.
+- Request access: `POST /v1/features/:code/request`. Requests are still recorded while approvals are paused.
+- The dashboard shows this under **Settings → Features**.
 
-If you call a gated route without approval, the API returns **403** with `errors.code: feature_not_entitled`.
+If your organisation can't use a product, its routes return **403** with `errors.code: feature_not_entitled`.
 
 ## Platform admin
 
-Approve, deny, or **disable** (revoke) via `/v1/admin/ops/features/*` (platform admin JWT), or in the admin dashboard **Features** page.
+Choose which products need approval or are hidden, approve, deny, or **disable** (revoke) via `/v1/admin/ops/features/*` (platform admin JWT), or in the admin dashboard **Features** page.
 
 | Method | Path |
 |--------|------|
+| `GET` | `/v1/admin/ops/features/products` |
+| `PATCH` | `/v1/admin/ops/features/products/:code` (`{ "gated": bool, "hidden": bool }`) |
 | `GET` | `/v1/admin/ops/features/requests?status=pending` |
 | `GET` | `/v1/admin/ops/features/entitlements?status=approved` |
 | `POST` | `/v1/admin/ops/features/requests/:id/approve` |
 | `POST` | `/v1/admin/ops/features/requests/:id/deny` |
 | `POST` | `/v1/admin/ops/features/:orgId/:code/revoke` |
 
-See also [Authentication](/authentication) and internal `remitflex-api/doc/features.md`.
+See also [Authentication](/authentication).

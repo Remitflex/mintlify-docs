@@ -9,7 +9,7 @@ Remitflex has two authentication modes:
 | Mode | Used for | Header |
 |------|----------|--------|
 | **Dashboard JWT** | Login, signup, API key management, admin ops | `Authorization: Bearer <accessToken>` |
-| **API key** | Payment routes, payment links, swaps, cNGN, local fiat, rates, customers, transactions | `Authorization: Bearer rmf_live_...` or `rmf_test_...` |
+| **API key** | Payment routes, payment links, cNGN, local fiat, rates, customers, transactions | `Authorization: Bearer rmf_live_...` or `rmf_test_...` |
 
 This guide covers **API keys** for programmatic integrations. Dashboard login uses email OTP and JWT — see your dashboard app for that flow.
 
@@ -90,7 +90,7 @@ Secret API keys use a simple **read / write** model. Scopes are enforced on API-
 
 | Scope | Access |
 |-------|--------|
-| `api:read` | List and fetch all business resources (customers, transactions, routes, links, swaps, cNGN, local fiat, rates, webhooks) |
+| `api:read` | List and fetch all business resources (customers, transactions, routes, links, cNGN, local fiat, rates, webhooks) |
 | `api:write` | Create and mutate those resources (**implies read**) |
 
 New keys should use only these scopes. Existing keys with older product scopes (`transfers:*`, `collections:*`, `offramps:*`, etc.) still work — RemitFlex treats any legacy write as full write, and any legacy read as full read.
@@ -101,7 +101,7 @@ Default for backend integrations: **full access** (`api:read` + `api:write`).
 
 ## Product entitlements
 
-Separate from API key scopes, Remitflex gates products per organisation (`payment_links`, `payment_routes`, `swaps`, `offramps`, `onramps`, `cngn`, `webhooks`). If a product is gated and your org is not approved, gated routes return **403** with `errors.code: feature_not_entitled`.
+Separate from API key scopes, products are controlled per organisation (`payment_links`, `payment_routes`, `offramps`, `onramps`, `cngn`, `webhooks`, `fiat_settlement`, `ramps`). See [Product access](/guides/product-access). If your org can't use a product, its routes return **403** with `errors.code: feature_not_entitled`.
 
 Merchants can list status with `GET /v1/me/features` and request access with `POST /v1/features/:code/request` (JWT or API key with `api:write`). Platform admins approve or deny via `/v1/admin/ops/features/*`.
 
@@ -133,7 +133,7 @@ Webhook endpoint CRUD (`/v1/webhooks`) accepts **JWT or** API keys with `api:rea
 | HTTP | Typical cause |
 |------|----------------|
 | `401` | Missing, invalid, expired, or revoked API key |
-| `403` | Valid key but missing required scope (`Missing required scopes: api:write`), or org not entitled to a gated product (`feature_not_entitled`) |
+| `403` | Valid key but missing required scope (`Missing required scopes: api:write`), or org can't use that product (`feature_not_entitled`) |
 | `400` | Missing `Idempotency-Key` on a mutating API-key request |
 
 ## Security best practices

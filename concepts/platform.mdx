@@ -33,7 +33,6 @@ flowchart TD
 | **Customer** | A payer, beneficiary, or counterparty under your org. Orders are tied to customers for reporting. |
 | **Payment link** | Cross-chain pay URL (fixed or open amount) with hosted pay page and embed. API: `/v1/collections`. |
 | **Payment route** | Cross-chain collection route with a persistent deposit address. |
-| **Swap** | Solana EURC ↔ USDC conversion via deposit address. |
 | **Offramp** | Stablecoin in → local fiat bank payout. |
 | **Onramp** | Local fiat deposit → stablecoin delivery to a wallet. |
 | **cNGN** | Customer Smart Wallet rails — NGN VA, convert, withdraw, bank payout. |
@@ -57,7 +56,6 @@ API base: `https://api.remitflex.io/v1`
 |---------|----------|----------------|----------|
 | **Payment links** | — (payer funds) | Stablecoin at your wallet | Invoices, checkout, embeddable pay buttons |
 | **Payment routes** | — (payer funds) | Stablecoin on your chosen chain | Persistent collection addresses |
-| **Swaps** | USDC or EURC on Solana | The other token on Solana | Treasury EURC↔USDC |
 | **Offramps** | Stablecoin | Local fiat in a bank account | Supplier payouts, payroll, remittance to bank |
 | **Onramps** | — (user deposits fiat) | Stablecoin at a wallet | Funding crypto wallets from local currency |
 | **cNGN** | NGN or wallet tokens | Wallet / NGN bank | Customer VA + convert + payout |

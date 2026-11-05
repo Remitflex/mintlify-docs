@@ -4,9 +4,9 @@ sidebarTitle: "Webhooks"
 description: "Receive signed HTTPS POSTs on every money-flow status change."
 ---
 
-RemitFlex can POST signed JSON events to your HTTPS endpoints whenever a swap, payment route, collection, local fiat order, or cNGN object is created or changes status.
+RemitFlex can POST signed JSON events to your HTTPS endpoints whenever a payment route, collection, local fiat order, cNGN object, ramp transaction or customer KYC status is created or changes status.
 
-Manage endpoints in the [merchant app](https://app.remitflex.io/webhooks) under **Webhooks**, or via the API with JWT or an API key that includes `api:read` / `api:write`.
+Manage endpoints in the [merchant app](https://dashboard.remitflex.io/settings?tab=webhooks) under **Settings → Webhooks**, or via the API with JWT or an API key that includes `api:read` / `api:write`.
 
 ## Quick setup
 
@@ -27,7 +27,7 @@ Manage endpoints in the [merchant app](https://app.remitflex.io/webhooks) under 
 | Header | Meaning |
 |--------|---------|
 | `Content-Type` | `application/json` |
-| `X-Remitflex-Event` | Event type (e.g. `swap.updated`) |
+| `X-Remitflex-Event` | Event type (e.g. `collection.updated`) |
 | `X-Remitflex-Delivery` | Delivery id |
 | `X-Remitflex-Timestamp` | Unix timestamp (seconds) |
 | `X-Remitflex-Signature` | `t={ts},v1={hmac_hex}` |
@@ -46,12 +46,12 @@ Compare `v1` from the header to `expected` (constant-time). Reject if the timest
 ```json
 {
   "id": "event-uuid",
-  "type": "swap.updated",
+  "type": "collection.updated",
   "created": "2026-07-23T00:00:00.000Z",
   "data": {
     "id": "resource-uuid",
     "status": "completed",
-    "previousStatus": "swapping"
+    "previousStatus": "pending"
   }
 }
 ```
@@ -62,11 +62,12 @@ Compare `v1` from the header to `expected` (constant-time). Reject if the timest
 
 | Family | Types |
 |--------|-------|
-| Swaps | `swap.created`, `swap.updated` |
 | Payment routes | `payment_route.created`, `payment_route.updated`, `payment_route.deposit.updated` |
 | Collections | `collection.created`, `collection.updated` |
 | Local fiat | `offramp.created`, `offramp.updated`, `onramp.created`, `onramp.updated` |
 | cNGN | `cngn.convert.*`, `cngn.withdrawal.*`, `cngn.payout.*`, `cngn.payin.*`, `cngn.deposit.*` (`.created` / `.updated`); `cngn.customer.enabled`, `cngn.customer.failed` |
+| Customer KYC | `customer.kyc.pending`, `customer.kyc.approved`, `customer.kyc.rejected` |
+| Ramps | `ramp.quote.created`, `ramp.transaction.created`, `ramp.transaction.updated` (only for customers who came through your link; `data.status` holds the new status) |
 | Test | `webhook.test` (from `POST /v1/webhooks/{webhookEndpointId}/test` — delivered to that endpoint even if it is not on the allowlist) |
 
 Every subsequent status change emits `*.updated` (including cancel/expire), not only terminal states. `cngn.customer.enabled` fires once when KYC finishes and names match; `cngn.customer.failed` fires once on KYC failure or `customer_name_bvn_mismatch`.

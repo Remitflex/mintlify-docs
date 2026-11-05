@@ -4,7 +4,7 @@ sidebarTitle: "Overview"
 description: "Base URLs, response format, rate limits, authentication, and idempotency for the Remitflex REST API."
 ---
 
-The Remitflex API is a RESTful JSON API for cross-chain collection, Solana swaps, local fiat, cNGN, rates, customers, and a unified transaction ledger.
+The Remitflex API is a RESTful JSON API for cross-chain collection, local fiat, cNGN, rates, customers, and a unified transaction ledger.
 
 ## Base URLs
 
@@ -105,7 +105,6 @@ Path placeholders are **named** RemitFlex UUIDs — not provider ids, wallet add
 | `{customerId}` | Customer `id` from `POST` / `GET /customers` |
 | `{paymentRouteId}` | Payment route `id` from `POST` / `GET /payment-routes` |
 | `{collectionId}` | Payment link (collection) `id` — parent or checkout session |
-| `{swapId}` | Swap `id` from `POST` / `GET /swaps` |
 | `{convertId}` / `{withdrawalId}` / `{payoutId}` / `{payinId}` / `{depositId}` | cNGN object `id` from the matching create/list endpoint |
 | `{orderId}` | Local fiat offramp/onramp order id |
 | `{webhookEndpointId}` | Webhook endpoint `id` from `POST` / `GET /webhooks` |
@@ -119,8 +118,6 @@ OpenAPI path parameters use the same names and describe which resource each refe
 |----------|-------------|
 | Payment routes | Cross-chain collection — `GET/POST /payment-routes` |
 | Payment links | Shareable pay URLs and hosted pay page — `GET/POST /collections`, public `GET/POST /pay/{collectionId}` (invoice id, checkout parent id, or session id) |
-| Swaps | Solana EURC↔USDC — `GET/POST /swaps` |
-| Swap rates | Indicative Solana quotes — `GET /rates` |
 | Offramps | Stablecoin → local fiat bank payout — `GET/POST /offramps` (`?customerId=` on list) |
 | Onramps | Local fiat → stablecoin delivery — `GET/POST /onramps` (`?customerId=` on list) |
 | Fiat reference | Currencies, banks, account verification, sell quotes — `GET/POST /fiat/...` |

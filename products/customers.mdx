@@ -11,7 +11,7 @@ Customers represent the people or businesses you move money for — senders, rec
 ## Why customers matter
 
 - Attach `customerId` to [payment routes](/products/payment-routes), [payment links](/products/payment-links), and [local fiat](/products/fiat-rails) orders for per-counterparty tracking
-- Filter lists with `?customerId=` — transactions, payment routes (+ deposits), collections, swaps, local fiat offramps/onramps, and all cNGN money lists
+- Filter lists with `?customerId=` — transactions, payment routes (+ deposits), collections, local fiat offramps/onramps, and all cNGN money lists
 - Reconcile by customer name in the transactions ledger
 
 ## List customers
@@ -95,7 +95,7 @@ See [cNGN](/products/cngn#enable-cngn) for fields, wallets, and webhooks.
 ## API reference
 
 <CardGroup cols={2}>
-  <Card title="List customers" icon="users" href="/api-reference/list-customers">`GET /customers`</Card>
-  <Card title="Get customer" icon="user" href="/api-reference/get-customer">`GET /customers/{customerId}`</Card>
-  <Card title="Create customer" icon="user-plus" href="/api-reference/create-customer">`POST /customers`</Card>
+  <Card title="List customers" icon="users" href="/api-reference/customers/list-customers">`GET /customers`</Card>
+  <Card title="Get customer" icon="user" href="/api-reference/customers/get-customer">`GET /customers/{customerId}`</Card>
+  <Card title="Create customer" icon="user-plus" href="/api-reference/customers/create-customer">`POST /customers`</Card>
 </CardGroup>
