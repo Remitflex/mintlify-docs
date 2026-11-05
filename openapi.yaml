@@ -29,6 +29,15 @@ components:
         API key created in the Remitflex Dashboard at dashboard.remitflex.io (`rmf_live_...` or `rmf_test_...`).
         Key management endpoints require a dashboard JWT and are not part of this reference.
 
+    RampCustomerAuth:
+      type: http
+      scheme: bearer
+      description: Ramp customer token from `POST /ramp-customers/auth/test-user` on TEST.
+    Sep10Auth:
+      type: http
+      scheme: bearer
+      description: Token from the SEP-10 flow at `/sep10/auth`.
+
   parameters:
     IdempotencyKey:
       name: Idempotency-Key
@@ -51,6 +60,18 @@ components:
         example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 
   schemas:
+    Sep24InteractiveRequest:
+      type: object
+      properties:
+        asset_code:
+          type: string
+          example: USDC
+        amount:
+          type: string
+        org:
+          type: string
+          description: Remitflex extension. Merchant organisation id to credit.
+
     SuccessEnvelope:
       type: object
       properties:
@@ -4424,3 +4445,520 @@ paths:
           description: Simulated request not found
         "422":
           description: Id does not match provider
+
+  /ramp-customers/auth/test-user:
+    post:
+      operationId: rampTestUser
+      summary: Create a test customer
+      description: TEST only. Creates a separate, pre-approved customer with simulated KYC and returns its tokens. No auth needed.
+      tags: [Ramps]
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                originOrgId:
+                  type: string
+                  description: Credit this customer to a merchant organisation.
+      responses:
+        "201":
+          description: Signed in. `data` holds `accessToken`, `refreshToken` and `rampCustomer`.
+        "422":
+          description: Unknown `originOrgId`.
+
+  /ramps/supported-currencies:
+    get:
+      operationId: rampSupportedCurrencies
+      summary: List supported currencies
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      responses:
+        "200":
+          description: Currency codes. Currently `GHS`.
+
+  /ramps/supported-assets:
+    get:
+      operationId: rampSupportedAssets
+      summary: List supported assets
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      responses:
+        "200":
+          description: Asset codes. Currently `USDC`.
+
+  /ramps/payment-methods:
+    get:
+      operationId: rampPaymentMethods
+      summary: List payment methods
+      description: Methods for buying. Simulated on TEST.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      responses:
+        "200":
+          description: "`mobile_money` and `bank_transfer`."
+
+  /ramps/payout-methods:
+    get:
+      operationId: rampPayoutMethods
+      summary: List payout methods
+      description: Methods for selling. Simulated on TEST.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      responses:
+        "200":
+          description: "`mobile_money` and `bank_transfer`."
+
+  /ramps/quotes:
+    post:
+      operationId: createRampQuote
+      summary: Create a quote
+      description: Locks a rate for 15 minutes. `inputAmount` is fiat when buying and USDC when selling.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [direction, fiatCurrency, cryptoAsset, network, inputAmount]
+              properties:
+                direction:
+                  type: string
+                  enum: [onramp, offramp]
+                fiatCurrency:
+                  type: string
+                  example: GHS
+                cryptoAsset:
+                  type: string
+                  example: USDC
+                network:
+                  type: string
+                  example: stellar
+                inputAmount:
+                  type: string
+                  example: "25"
+                originOrgId:
+                  type: string
+      responses:
+        "201":
+          description: Quote with `id`, `exchangeRate`, `outputAmount`, `fees` and `expiresAt`.
+        "422":
+          description: Unsupported currency, asset or network.
+        "503":
+          description: The rate couldn't be fetched (`rates_unavailable`).
+
+  /ramps/onramps:
+    post:
+      operationId: createRampOnramp
+      summary: Buy USDC
+      description: Creates the on-ramp and checks that the wallet can receive USDC first. On TEST, the fiat payment is simulated and testnet USDC is sent.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quoteId, walletAddress, paymentMethod]
+              properties:
+                quoteId:
+                  type: string
+                walletAddress:
+                  type: string
+                  description: Stellar address to receive USDC.
+                paymentMethod:
+                  type: string
+                  example: mobile_money
+      responses:
+        "201":
+          description: The ramp transaction.
+        "409":
+          description: Quote already used or expired.
+        "422":
+          description: "Wallet refused: `invalid_wallet_address`, `wallet_not_found` or `wallet_no_trustline`."
+        "503":
+          description: The wallet couldn't be checked (`wallet_check_unavailable`).
+
+  /ramps/offramps:
+    post:
+      operationId: createRampOfframp
+      summary: Sell USDC
+      description: Creates the off-ramp. Get the payment details from deposit instructions or SEP-24. On TEST, the cedi payout is simulated.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quoteId, walletAddress, payoutMethod]
+              properties:
+                quoteId:
+                  type: string
+                walletAddress:
+                  type: string
+                  description: Stellar address sending the USDC.
+                payoutMethod:
+                  type: string
+                  example: mobile_money
+      responses:
+        "201":
+          description: The ramp transaction.
+        "409":
+          description: Quote already used or expired.
+        "422":
+          description: Invalid wallet address (`invalid_wallet_address`).
+
+  /ramps/transactions:
+    get:
+      operationId: listRampTransactions
+      summary: List transactions
+      description: The signed-in customer's ramp transactions.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      responses:
+        "200":
+          description: Ramp transactions, newest first.
+
+  /ramps/transactions/{transactionId}:
+    get:
+      operationId: getRampTransaction
+      summary: Get a transaction
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The transaction, with `status`, `stateHistory` and `onchainTxHash`.
+        "404":
+          description: Not found for this customer.
+
+  /stellar/deposit-instructions/{transactionId}:
+    get:
+      operationId: getStellarDepositInstructions
+      summary: Get deposit instructions
+      description: Where to send USDC for an off-ramp. Send exactly `amount` to `account` with the text `memo`.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "`account`, `memo`, `memoType`, `assetCode`, `assetIssuer` and `amount`."
+        "409":
+          description: The transaction isn't waiting for a deposit.
+
+  /org/ramps-config:
+    get:
+      operationId: getOrgRampsConfig
+      summary: Get merchant ramp settings
+      tags: [Ramps merchant]
+      responses:
+        "200":
+          description: On/off, markup, limits, currencies, assets and networks.
+    patch:
+      operationId: updateOrgRampsConfig
+      summary: Update merchant ramp settings
+      tags: [Ramps merchant]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                onrampEnabled:
+                  type: boolean
+                offrampEnabled:
+                  type: boolean
+                markupBps:
+                  type: integer
+                  minimum: 0
+                  maximum: 2000
+                supportedCurrencies:
+                  type: array
+                  items:
+                    type: string
+                supportedAssets:
+                  type: array
+                  items:
+                    type: string
+                supportedNetworks:
+                  type: array
+                  items:
+                    type: string
+                minOnrampFiat:
+                  type: string
+                maxOnrampFiat:
+                  type: string
+                minOfframpCrypto:
+                  type: string
+                maxOfframpCrypto:
+                  type: string
+      responses:
+        "200":
+          description: The updated settings.
+
+  /org/ramps/transactions:
+    get:
+      operationId: listOrgRampTransactions
+      summary: List merchant ramp transactions
+      description: Transactions credited to your organisation through its `?org=` link or `originOrgId`.
+      tags: [Ramps merchant]
+      responses:
+        "200":
+          description: Up to 200 transactions, newest first.
+
+  /.well-known/stellar.toml:
+    servers:
+      - url: https://api.remitflex.io
+    get:
+      operationId: getStellarToml
+      summary: SEP-1 stellar.toml
+      description: "`https://api.remitflex.io/.well-known/stellar.toml`. Anchor discovery. No auth."
+      tags: [Stellar SEPs]
+      security: []
+      responses:
+        "200":
+          description: The TOML file.
+
+  /sep10/auth:
+    servers:
+      - url: https://api.remitflex.io
+    get:
+      operationId: getSep10Challenge
+      summary: SEP-10 get challenge
+      description: "`https://api.remitflex.io/sep10/auth`. Returns a challenge for the wallet to sign."
+      tags: [Stellar SEPs]
+      security: []
+      parameters:
+        - name: account
+          in: query
+          required: true
+          description: The wallet's `G...` address.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "`transaction` and `network_passphrase`."
+        "400":
+          description: Missing or invalid account.
+    post:
+      operationId: postSep10Challenge
+      summary: SEP-10 exchange for token
+      description: "`https://api.remitflex.io/sep10/auth`. Accepts JSON or form-urlencoded."
+      tags: [Stellar SEPs]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [transaction]
+              properties:
+                transaction:
+                  type: string
+                  description: The signed challenge XDR.
+      responses:
+        "200":
+          description: "`token`, valid for 24 hours."
+        "401":
+          description: Challenge invalid or not signed by the wallet.
+
+  /sep12/customer:
+    servers:
+      - url: https://api.remitflex.io
+    get:
+      operationId: getSep12Customer
+      summary: SEP-12 customer status
+      description: "`https://api.remitflex.io/sep12/customer`. `NEEDS_INFO` lists required `fields`."
+      tags: [Stellar SEPs]
+      security:
+        - Sep10Auth: []
+      responses:
+        "200":
+          description: "`id`, `status`, and `fields` when more is needed."
+    put:
+      operationId: putSep12Customer
+      summary: SEP-12 submit customer
+      description: "`https://api.remitflex.io/sep12/customer`. JSON or multipart. On TEST, creates a pre-approved test customer linked to the wallet."
+      tags: [Stellar SEPs]
+      security:
+        - Sep10Auth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name]
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+      responses:
+        "200":
+          description: "`id` and `status`."
+        "400":
+          description: A required field is missing.
+
+  /sep24/info:
+    servers:
+      - url: https://api.remitflex.io
+    get:
+      operationId: getSep24Info
+      summary: SEP-24 info
+      description: "`https://api.remitflex.io/sep24/info`. Supported assets, limits and fees. No auth."
+      tags: [Stellar SEPs]
+      security: []
+      responses:
+        "200":
+          description: "`deposit`, `withdraw`, `fee` and `features`."
+
+  /sep24/transactions/deposit/interactive:
+    servers:
+      - url: https://api.remitflex.io
+    post:
+      operationId: sep24Deposit
+      summary: SEP-24 start deposit
+      description: "`https://api.remitflex.io/sep24/transactions/deposit/interactive`. JSON, form or multipart."
+      tags: [Stellar SEPs]
+      security:
+        - Sep10Auth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Sep24InteractiveRequest"
+      responses:
+        "200":
+          description: "`type`, `url` and `id`. The `id` tracks the deposit from start to finish."
+        "400":
+          description: Unsupported `asset_code`.
+
+  /sep24/transactions/withdraw/interactive:
+    servers:
+      - url: https://api.remitflex.io
+    post:
+      operationId: sep24Withdraw
+      summary: SEP-24 start withdrawal
+      description: "`https://api.remitflex.io/sep24/transactions/withdraw/interactive`. JSON, form or multipart."
+      tags: [Stellar SEPs]
+      security:
+        - Sep10Auth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Sep24InteractiveRequest"
+      responses:
+        "200":
+          description: "`type`, `url` and `id`. The `id` tracks the withdrawal from start to finish."
+        "400":
+          description: Unsupported `asset_code`.
+
+  /sep24/transaction:
+    servers:
+      - url: https://api.remitflex.io
+    get:
+      operationId: getSep24Transaction
+      summary: SEP-24 get transaction
+      description: "`https://api.remitflex.io/sep24/transaction`. Provide one of the parameters. Answers `{ \"transaction\": { ... } }`. Withdrawals at `pending_user_transfer_start` include `withdraw_anchor_account`, `withdraw_memo`, `withdraw_memo_type` and `amount_in`."
+      tags: [Stellar SEPs]
+      security:
+        - Sep10Auth: []
+      parameters:
+        - name: id
+          in: query
+          description: The interactive `id`, or a ramp transaction id.
+          schema:
+            type: string
+        - name: stellar_transaction_id
+          in: query
+          description: The Stellar transaction hash.
+          schema:
+            type: string
+        - name: external_transaction_id
+          in: query
+          description: Accepted, but no transaction has one on TEST yet, so this returns 404.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The transaction.
+        "400":
+          description: No identifier given.
+        "404":
+          description: Not found for this wallet.
+
+  /sep24/transactions:
+    servers:
+      - url: https://api.remitflex.io
+    get:
+      operationId: listSep24Transactions
+      summary: SEP-24 list transactions
+      description: "`https://api.remitflex.io/sep24/transactions`. The wallet's transactions, under their ramp transaction ids."
+      tags: [Stellar SEPs]
+      security:
+        - Sep10Auth: []
+      responses:
+        "200":
+          description: "`transactions`."
+        "403":
+          description: The wallet has no linked customer yet.
+
+  /sep24/account/link:
+    servers:
+      - url: https://api.remitflex.io
+    post:
+      operationId: sep24AccountLink
+      summary: Link wallet to a customer
+      description: "`https://api.remitflex.io/sep24/account/link`. Remitflex extension. A wallet returning on TEST with a new test customer gets `session`, the sign-in for the customer it's already linked to."
+      tags: [Stellar SEPs]
+      security:
+        - Sep10Auth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rampAccessToken]
+              properties:
+                rampAccessToken:
+                  type: string
+      responses:
+        "201":
+          description: "`stellarAccount`, `rampCustomerId`, `environment`, and `session` when continuing."
+        "401":
+          description: Invalid ramp token.
+        "409":
+          description: The wallet is linked to another customer.

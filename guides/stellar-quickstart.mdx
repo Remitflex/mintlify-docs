@@ -1,0 +1,221 @@
+---
+title: "Stellar quickstart"
+sidebarTitle: "Stellar quickstart"
+description: "Buy and sell test USDC on Stellar testnet from start to finish: wallet, SEP-10 sign-in, SEP-24 deposit and withdrawal, and status tracking."
+---
+
+This guide takes a new testnet wallet through a full deposit and withdrawal against the live API. It takes about five minutes and needs no Remitflex account.
+
+<Info>
+  **Test only.** This uses Stellar **testnet** and Remitflex test USDC. The cedi payments are simulated, so no real money moves.
+</Info>
+
+| | |
+|---|---|
+| Home domain | `api.remitflex.io` |
+| Network | Stellar testnet |
+| Asset | `USDC`, issued by `GCQ7QQGHRP7U7REZGFJ2OSH2VEFMIWQUSMF6VYXSCGDJMY6LSIY4IKZF` |
+| Fiat | Ghana cedis (GHS), simulated |
+
+## Before you start
+
+You need Node.js 18 or newer. Create a folder and install the Stellar SDK:
+
+```bash
+mkdir stellar-ramp && cd stellar-ramp
+npm init -y && npm install @stellar/stellar-sdk
+```
+
+Add each snippet below to a file called `stellar-ramp.mjs`, in order. Run it at the end with `node stellar-ramp.mjs`.
+
+<Steps>
+  <Step title="Create a testnet wallet">
+    Create a keypair, fund it with Friendbot, and add a USDC trustline. Without the trustline, Remitflex refuses the deposit with `wallet_no_trustline`.
+
+    ```js
+    import { Asset, Horizon, Keypair, Memo, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+
+    const API = "https://api.remitflex.io";
+    const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
+    const USDC = new Asset("USDC", "GCQ7QQGHRP7U7REZGFJ2OSH2VEFMIWQUSMF6VYXSCGDJMY6LSIY4IKZF");
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const wallet = Keypair.random();
+    await fetch(`https://friendbot.stellar.org?addr=${wallet.publicKey()}`);
+
+    const send = async (operation, memo) => {
+      const builder = new TransactionBuilder(await horizon.loadAccount(wallet.publicKey()), {
+        fee: "1000",
+        networkPassphrase: Networks.TESTNET,
+      }).addOperation(operation).setTimeout(60);
+      if (memo) builder.addMemo(memo);
+      const tx = builder.build();
+      tx.sign(wallet);
+      return horizon.submitTransaction(tx);
+    };
+
+    await send(Operation.changeTrust({ asset: USDC }));
+    console.log("Wallet:", wallet.publicKey());
+    ```
+  </Step>
+
+  <Step title="Sign in with SEP-10">
+    Get a challenge, sign it with the wallet's key, and exchange it for a token. SEP endpoints use this token.
+
+    ```js
+    const { transaction, network_passphrase } = await fetch(
+      `${API}/sep10/auth?account=${wallet.publicKey()}`,
+    ).then((r) => r.json());
+
+    const challenge = TransactionBuilder.fromXDR(transaction, network_passphrase);
+    challenge.sign(wallet);
+
+    const { token: sepToken } = await fetch(`${API}/sep10/auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transaction: challenge.toXDR() }),
+    }).then((r) => r.json());
+
+    const sep = (path, body) =>
+      fetch(`${API}${path}`, {
+        method: body ? "POST" : "GET",
+        headers: { Authorization: `Bearer ${sepToken}`, "Content-Type": "application/json" },
+        body: body && JSON.stringify(body),
+      }).then((r) => r.json());
+    ```
+  </Step>
+
+  <Step title="Start a SEP-24 deposit">
+    The returned `id` tracks this deposit from start to finish. It reads `incomplete` until a transaction exists.
+
+    ```js
+    const deposit = await sep("/sep24/transactions/deposit/interactive", { asset_code: "USDC", amount: "50" });
+    const depositStart = await sep(`/sep24/transaction?id=${deposit.id}`);
+    console.log("Deposit status:", depositStart.transaction.status);
+    ```
+
+    A wallet app would open `deposit.url` here so the customer can finish in the hosted page, using **Continue as test user**. This guide does the same work through the API in the next steps.
+  </Step>
+
+  <Step title="Create a test customer and link the wallet">
+    Each test customer is separate and pre-approved with simulated KYC. Linking ties the customer to your wallet.
+
+    ```js
+    const { data: login } = await fetch(`${API}/v1/ramp-customers/auth/test-user`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }).then((r) => r.json());
+
+    await sep("/sep24/account/link", { rampAccessToken: login.accessToken });
+
+    const ramp = (path, body) =>
+      fetch(`${API}/v1${path}`, {
+        method: body ? "POST" : "GET",
+        headers: { Authorization: `Bearer ${login.accessToken}`, "Content-Type": "application/json" },
+        body: body && JSON.stringify(body),
+      }).then((r) => r.json());
+
+    const quote = (direction, inputAmount) =>
+      ramp("/ramps/quotes", { direction, fiatCurrency: "GHS", cryptoAsset: "USDC", network: "stellar", inputAmount });
+    ```
+  </Step>
+
+  <Step title="Buy USDC and track it">
+    Lock a quote, create the on-ramp, and watch the deposit by its SEP-24 `id`. The cedi payment is simulated, and **real testnet USDC** arrives in your wallet.
+
+    ```js
+    const until = async (id, statuses) => {
+      for (let i = 0; i < 30; i++) {
+        const { transaction } = await sep(`/sep24/transaction?id=${id}`);
+        if (statuses.includes(transaction.status)) return transaction;
+        await wait(3000);
+      }
+      throw new Error(`Timed out waiting for ${id}`);
+    };
+
+    const buyQuote = await quote("onramp", "50");
+    await ramp("/ramps/onramps", {
+      quoteId: buyQuote.data.id,
+      walletAddress: wallet.publicKey(),
+      paymentMethod: "mobile_money",
+    });
+
+    const bought = await until(deposit.id, ["completed", "error"]);
+    console.log("Deposit:", bought.status, bought.amount_out, "USDC");
+    console.log(`https://stellar.expert/explorer/testnet/tx/${bought.stellar_transaction_id}`);
+    ```
+  </Step>
+
+  <Step title="Start a withdrawal">
+    Start a SEP-24 withdrawal, lock a sell quote, and create the off-ramp.
+
+    ```js
+    const withdrawal = await sep("/sep24/transactions/withdraw/interactive", { asset_code: "USDC", amount: "1" });
+
+    const sellQuote = await quote("offramp", "1");
+    await ramp("/ramps/offramps", {
+      quoteId: sellQuote.data.id,
+      walletAddress: wallet.publicKey(),
+      payoutMethod: "mobile_money",
+    });
+    ```
+  </Step>
+
+  <Step title="Send the USDC and finish">
+    At `pending_user_transfer_start`, the transaction says where to pay. Send exactly `amount_in` to `withdraw_anchor_account` with `withdraw_memo`. Remitflex detects the payment and simulates the cedi payout.
+
+    ```js
+    const pending = await until(withdrawal.id, ["pending_user_transfer_start"]);
+
+    await send(
+      Operation.payment({
+        destination: pending.withdraw_anchor_account,
+        asset: USDC,
+        amount: Number(pending.amount_in).toFixed(7),
+      }),
+      Memo.text(pending.withdraw_memo),
+    );
+
+    const sold = await until(withdrawal.id, ["completed", "error"]);
+    console.log("Withdrawal:", sold.status, sold.amount_out, "GHS");
+
+    const { transactions } = await sep("/sep24/transactions");
+    console.log("Transactions on this wallet:", transactions.length);
+    ```
+  </Step>
+</Steps>
+
+## What you should see
+
+```text
+Wallet: G...
+Deposit status: incomplete
+Deposit: completed 4.26... USDC
+https://stellar.expert/explorer/testnet/tx/...
+Withdrawal: completed 11.7... GHS
+Transactions on this wallet: 2
+```
+
+The exact amounts depend on the current rate.
+
+## If something goes wrong
+
+| Response | What it means | What to do |
+|----------|---------------|------------|
+| 422 `wallet_not_found` | The account doesn't exist on testnet | Fund it with Friendbot |
+| 422 `wallet_no_trustline` | No USDC trustline to the issuer above | Add the trustline. The same quote can be retried |
+| 422 `invalid_wallet_address` | Not a valid Stellar address | Check the `G...` address |
+| 409 on a quote | The quote was used or has expired | Quotes last 15 minutes. Create a new one |
+| 503 `rates_unavailable` | The rate couldn't be fetched | Try again shortly |
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Ramps and Stellar reference" icon="book" href="/products/ramps">
+    SEP support, rates, merchant links and known gaps.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/overview">
+    Every Ramp and SEP endpoint.
+  </Card>
+</CardGroup>

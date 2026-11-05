@@ -80,10 +80,16 @@
             ]
           },
           {
+            "group": "Stellar",
+            "pages": [
+              "guides/stellar-quickstart",
+              "products/ramps"
+            ]
+          },
+          {
             "group": "Local money",
             "pages": [
               "products/fiat-rails",
-              "products/ramps",
               "products/cngn"
             ]
           },
@@ -173,6 +179,46 @@
               "GET /pay/{collectionId}",
               "GET /pay/{collectionId}/logo",
               "POST /pay/{collectionId}/quote"
+            ]
+          },
+          {
+            "group": "Ramps",
+            "pages": [
+              "POST /ramp-customers/auth/test-user",
+              "GET /ramps/supported-currencies",
+              "GET /ramps/supported-assets",
+              "GET /ramps/payment-methods",
+              "GET /ramps/payout-methods",
+              "POST /ramps/quotes",
+              "POST /ramps/onramps",
+              "POST /ramps/offramps",
+              "GET /ramps/transactions",
+              "GET /ramps/transactions/{transactionId}",
+              "GET /stellar/deposit-instructions/{transactionId}"
+            ]
+          },
+          {
+            "group": "Ramps merchant",
+            "pages": [
+              "GET /org/ramps-config",
+              "PATCH /org/ramps-config",
+              "GET /org/ramps/transactions"
+            ]
+          },
+          {
+            "group": "Stellar SEPs",
+            "pages": [
+              "GET /.well-known/stellar.toml",
+              "GET /sep10/auth",
+              "POST /sep10/auth",
+              "GET /sep12/customer",
+              "PUT /sep12/customer",
+              "GET /sep24/info",
+              "POST /sep24/transactions/deposit/interactive",
+              "POST /sep24/transactions/withdraw/interactive",
+              "GET /sep24/transaction",
+              "GET /sep24/transactions",
+              "POST /sep24/account/link"
             ]
           },
           {
