@@ -163,7 +163,7 @@ Add each snippet below to a file called `stellar-ramp.mjs`, in order. Run it at 
   </Step>
 
   <Step title="Send the USDC and finish">
-    At `pending_user_transfer_start`, the transaction says where to pay. Send exactly `amount_in` to `withdraw_anchor_account` with `withdraw_memo`. Remitflex detects the payment and simulates the cedi payout.
+    At `pending_user_transfer_start`, the transaction says where to pay. Send `amount_in` to `withdraw_anchor_account` with `withdraw_memo`. Remitflex detects the payment and simulates the cedi payout. If a different amount arrives, the payout follows [what actually arrived](/products/ramps#if-a-different-amount-arrives).
 
     ```js
     const pending = await until(withdrawal.id, ["pending_user_transfer_start"]);

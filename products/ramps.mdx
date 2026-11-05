@@ -46,6 +46,13 @@ To receive USDC, a wallet must exist on Testnet and have a trustline to that iss
 - `POST /v1/ramps/quotes` locks a rate for **15 minutes**.
 - If the rate can't be fetched, quoting stops with **503** and `errors.code: rates_unavailable` rather than using an old rate.
 
+## If a different amount arrives
+
+A sell pays out on the USDC that actually arrives, at the quoted rate and fee percentages. Send 1 USDC on a 100 USDC quote and you're paid for 1 USDC. `cryptoAmount` and `fiatAmount` show what actually happened, and `quotedCryptoAmount` and `quotedFiatAmount` keep the quote.
+
+- **Outside a merchant's limits, or too small to pay:** the sell goes to manual review.
+- **No memo, an unknown memo, or a second payment:** nothing is paid automatically, and the payment is held for review.
+
 ## Ramp API
 
 Every call below uses a ramp customer token. Base URL: `https://api.remitflex.io/v1`.
