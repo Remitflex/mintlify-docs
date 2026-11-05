@@ -18,7 +18,7 @@
     "playground": {
       "display": "interactive",
       "proxy": false,
-      "credentials": true
+      "credentials": false
     },
     "examples": {
       "languages": [

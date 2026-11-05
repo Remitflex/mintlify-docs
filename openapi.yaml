@@ -30,11 +30,11 @@ components:
     RampCustomerAuth:
       type: http
       scheme: bearer
-      description: Ramp customer token from `POST /ramp-customers/auth/test-user` on TEST.
+      description: Not an API key. Get a token from `POST /ramp-customers/auth/test-user` (`data.accessToken`) on TEST, and paste it here.
     Sep10Auth:
       type: http
       scheme: bearer
-      description: Token from the SEP-10 flow at `/sep10/auth`.
+      description: Not an API key. Paste the `token` from a signed SEP-10 challenge at `/sep10/auth`.
 
   parameters:
     IdempotencyKey:
