@@ -44,6 +44,8 @@ To receive USDC, a wallet must exist on Testnet and have a trustline to that iss
 - Rates come from Kaprex's liquidity, are **all-in**, and are the same for buying and selling.
 - Remitflex adds no fee of its own. A merchant's markup applies to customers who arrive through that merchant's link.
 - `POST /v1/ramps/quotes` locks a rate for **15 minutes**.
+- If a sell's USDC arrives after that, the payout uses the rate when it arrives. Sells unpaid after 24 hours expire, and later payments are held for review.
+- Sells have a maximum amount, set by the corridor. Larger quotes are refused, and larger payments are held for review.
 - If the rate can't be fetched, quoting stops with **503** and `errors.code: rates_unavailable` rather than using an old rate.
 
 ## If a different amount arrives
