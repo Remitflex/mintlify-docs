@@ -403,22 +403,6 @@ components:
         Specify settlement with `destinationChainKey`. Use token codes like `USDC` for
         `destinationCurrency`.
       properties:
-        payerFields:
-          type: array
-          maxItems: 12
-          description: Details to collect from the payer on the hosted page.
-          items:
-            type: object
-            required: [key]
-            properties:
-              key:
-                type: string
-              required:
-                type: boolean
-                default: false
-              label:
-                type: string
-                maxLength: 120
         embedConfig:
           $ref: "#/components/schemas/EmbedConfig"
         linkMode:
@@ -472,19 +456,9 @@ components:
         payerFields:
           type: array
           maxItems: 12
-          description: Details to collect from the payer on the hosted page.
+          nullable: true
           items:
-            type: object
-            required: [key]
-            properties:
-              key:
-                type: string
-              required:
-                type: boolean
-                default: false
-              label:
-                type: string
-                maxLength: 120
+            $ref: "#/components/schemas/PayerFieldConfig"
         label:
           type: string
         reference:
