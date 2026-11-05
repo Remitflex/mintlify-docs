@@ -157,7 +157,7 @@ This corridor is **not** the Relay sandbox. It uses:
 |-------|----------------|
 | Stellar | **Real Testnet** Horizon payments (USDC issuer + Remitflex anchor) |
 | Fiat (MoMo / bank) | **Fully mocked** — auto-advanced on create (on-ramp) or after deposit (off-ramp) |
-| KYC | Shared **Continue as test user** (or email OTP in TEST) |
+| KYC | Simulated. **Continue as test user** creates a separate, pre-approved test customer |
 | LIVE | Locked (`RAMPS_LIVE_ENABLED=false`) |
 
 **Home domain:** `api.remitflex.io`  
@@ -171,48 +171,19 @@ curl -s https://api.remitflex.io/sep24/info
 
 Product reference: [Ramps & Stellar anchor](/products/ramps).
 
-### Verified production on-ramp (2026-09-22)
-
-End-to-end on **`api.remitflex.io`** with TEST fiat mocks + real Testnet USDC delivery:
-
-1. Fiat leg mocked → `crypto_delivery_pending`
-2. Anchor sent USDC on Stellar Testnet
-3. Transaction completed with on-chain hash
-
-| Ramp tx | Amount | Destination | Stellar tx |
-|---------|--------|-------------|------------|
-| `f183cb9f-d8a2-46c7-b3c2-5e87783bef2d` | **99 USDC** | `GDKDPIXYI25TJ2R6XVGJB42OM4LKZDDLERIREY35KAVYBJK4WKCFFQWA` | [`4cfce49b…0de668`](https://stellar.expert/explorer/testnet/tx/4cfce49b38d76133f97083050ea120ae0710ba441162bda8f90764de5c0de668) |
-| `ed895647-8e16-4539-af0b-88a465ee175e` | **0.99 USDC** | same | [`5ce67d6a…1f4ea7`](https://stellar.expert/explorer/testnet/tx/5ce67d6a4049a36d4706983bd880cf2054e6c93c0aa22c243295637fcb1f4ea7) |
-| `c66aaff2-2660-46df-8fce-d32ab5443730` | **0.99 USDC** | same | [`8bbb3c70…997412`](https://stellar.expert/explorer/testnet/tx/8bbb3c70433a86007dd560f30887dfc55e4f31748369d338c09515c991997412) |
-
-API logs (excerpt):
-
-```text
-TEST mock: on-ramp f183cb9f-… fiat leg advanced to crypto_delivery_pending
-Stellar payment sent: 4cfce49b… (99.00000000 USDC → GDKDPIXYI…)
-Delivered 99.00000000 USDC on Stellar for ramp transaction f183cb9f-…
-
-TEST mock: on-ramp c66aaff2-… fiat leg advanced to crypto_delivery_pending
-Stellar payment sent: 8bbb3c70… (0.99000000 USDC → GDKDPIXYI…)
-Delivered 0.99000000 USDC on Stellar for ramp transaction c66aaff2-…
-```
-
 ### How to test (quick guide)
 
 | Step | Action |
 |------|--------|
 | 1 | Use the **product matrix** above for links/routes/fiat; use this Stellar section for Ramps/SEPs |
 | 2 | Dashboard `/ramps` (test user) **or** Demo Wallet home domain `api.remitflex.io` → SEP-24 |
-| 3 | Confirm on-ramp → API logs show `TEST mock: … crypto_delivery_pending` then `Stellar payment sent` |
+| 3 | Confirm the on-ramp. The status moves through the simulated fiat steps to `completed` |
 | 4 | Check wallet balance + [Stellar Expert Testnet](https://stellar.expert/explorer/testnet) for the hash |
 
 ### Repeat step-by-step
 
 
 <Steps>
-  <Step title="FX rate">
-    Ensure `GHS/USDC` exists (platform admin `PATCH /v1/admin/ops/fx-rates/manual/GHS%2FUSDC`).
-  </Step>
   <Step title="Wallet">
     Testnet account + Friendbot XLM + **USDC trustline** to the issuer in `stellar.toml`.
   </Step>
@@ -236,9 +207,9 @@ Delivered 0.99000000 USDC on Stellar for ramp transaction c66aaff2-…
 ### Demo Wallet notes
 
 - Desktop Chrome; home domain **`api.remitflex.io`**
-- Prefer **SEP-24** (not SEP-6)
+- Use **SEP-24**. SEP-6 isn't offered
 - Allow pop-ups for the Remitflex interactive window
-- CORS allows `demo-wallet.stellar.org`; SEP-10 accepts JSON and form-urlencoded bodies
+- SEP endpoints allow any browser origin; SEP-10 accepts JSON and form-urlencoded bodies
 
 <Warning>
   Do not commit API keys or Stellar secret keys. LIVE ramps stay disabled until ops enable them.

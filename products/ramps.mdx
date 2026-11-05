@@ -1,112 +1,107 @@
 ---
 title: "Ramps & Stellar anchor"
 sidebarTitle: "Ramps"
-description: "Buy and sell USDC against local African currencies via Remitflex Ramps — REST API, embedded widget, or Stellar SEP wallet flows."
+description: "Buy and sell USDC on Stellar for Ghana cedis through Remitflex Ramps: REST API, hosted page, or Stellar SEP wallet flow."
 ---
 
-Remitflex **Ramps** let end customers move between local fiat (GHS today; more corridors as rails open) and **USDC on Stellar**. You can integrate as:
+Remitflex **Ramps** let end customers move between Ghana cedis (GHS) and **USDC on Stellar**. You can use them three ways:
 
 | Surface | Who uses it | Entry point |
 |---------|-------------|-------------|
 | **Ramp API** | Your backend | `/v1/ramps/*`, `/v1/ramp-customers/*` |
-| **Embedded / hosted UI** | Your web app or end users | `https://dashboard.remitflex.io/ramps` |
-| **Stellar SEPs** | Stellar wallets (Demo Wallet, Freighter, etc.) | Home domain **`api.remitflex.io`** |
+| **Hosted page** | Your end users | `https://dashboard.remitflex.io/ramps` |
+| **Stellar SEPs** | Stellar wallets | Home domain **`api.remitflex.io`** |
 
-Ramps are **environment-isolated** (`TEST` | `LIVE`). LIVE is locked (`RAMPS_LIVE_ENABLED=false`). Testnet USDC only until LIVE is approved.
+<Info>
+  **TEST only today.** Ramps run on Stellar **Testnet**, and the mobile money and bank legs are simulated. No real money moves. LIVE is locked. GHS and USDC on Stellar are the only supported currency, asset and network.
+</Info>
 
-<Tip>
-  Local bank payouts without a Remitflex-managed ramp customer still use [Local fiat](/products/fiat-rails). Ramps are the customer-facing buy/sell product (KYC, quotes, Stellar settlement).
-</Tip>
+## How TEST behaves
 
-## Product entitlement
+- **Buy (on-ramp):** creating the transaction simulates the cedi payment, then Remitflex sends **real Testnet USDC** to the wallet.
+- **Sell (off-ramp):** after USDC reaches the anchor with the right memo and the transaction screening step passes, the cedi payout is simulated through to `completed`.
+- **Test customers:** `POST /v1/ramp-customers/auth/test-user` (or **Continue as test user**) creates a separate, pre-approved customer with its own history. Its KYC is simulated. A Stellar wallet that returns keeps its existing test customer.
 
-Request access with product code **`ramps`** — see [Product access](/guides/product-access).
+## Wallet requirements
 
-## Environments
+The test asset is **USDC issued by `GCQ7QQGHRP7U7REZGFJ2OSH2VEFMIWQUSMF6VYXSCGDJMY6LSIY4IKZF`**, not Circle's testnet USDC. It's listed in the [stellar.toml](https://api.remitflex.io/.well-known/stellar.toml).
 
-| Environment | Network | Fiat rails | Purpose |
-|-------------|---------|------------|---------|
-| `TEST` | Stellar **Testnet** | **Mocked** (auto-advance) | Wallet / SEP / quote dry runs |
-| `LIVE` | Stellar **Pubnet** (when enabled) | Real partners | Production — gated |
+To receive USDC, a wallet must exist on Testnet and have a trustline to that issuer. Remitflex checks before accepting a buy, so a quote can be retried once the wallet is fixed:
 
-TEST uses a shared disposable customer (**Continue as test user**) so wallets can complete flows without collecting email. LIVE requires real KYC.
+| HTTP | `errors.code` | Meaning |
+|------|---------------|---------|
+| 422 | `invalid_wallet_address` | Not a valid Stellar address (also checked on sells) |
+| 422 | `wallet_not_found` | The account doesn't exist. Fund it with XLM |
+| 422 | `wallet_no_trustline` | No USDC trustline to the issuer above |
+| 503 | `wallet_check_unavailable` | Stellar couldn't be reached. Try again |
 
-### What TEST mocks
+## Rates and fees
 
-- **On-ramp:** after you create a transaction, MoMo/bank collection is simulated through to crypto delivery; Remitflex then attempts a **real Testnet USDC** payment to the destination wallet.
-- **Off-ramp:** after USDC arrives at the anchor (with memo) and KYT passes, **local fiat payout is simulated** to `completed`.
-- KYT auto-passes on TEST even when the API process runs with `NODE_ENV=production`.
+- Rates come from Kaprex's liquidity, are **all-in**, and are the same for buying and selling.
+- Remitflex adds no fee of its own. A merchant's markup applies to customers who arrive through that merchant's link.
+- `POST /v1/ramps/quotes` locks a rate for **15 minutes**.
+- If the rate can't be fetched, quoting stops with **503** and `errors.code: rates_unavailable` rather than using an old rate.
 
-Use a real Testnet `G…` address with a USDC trustline as the destination, or Stellar delivery stays pending.
+## Ramp API
 
-## Quotes & FX
-
-Quotes require a manual FX row for the pair (e.g. **`GHS/USDC`** = GHS per 1 USDC). Platform admins set it via:
-
-`PATCH /v1/admin/ops/fx-rates/manual/GHS%2FUSDC` with body `{ "rate": "11.95" }`  
-(JWT user email must appear in `PLATFORM_ADMIN_EMAILS` on the API host.)
-
-Without that rate, `POST /v1/ramps/quotes` returns **422**.
-
-## Stellar SEPs (anchor)
-
-| SEP | Path | Role |
-|-----|------|------|
-| **SEP-1** | `GET /.well-known/stellar.toml` | Anchor discovery |
-| **SEP-10** | `GET/POST /sep10/auth` | Challenge + JWT (JSON **or** form-urlencoded) |
-| **SEP-12** | `GET/PUT /sep12/customer` | KYC customer status |
-| **SEP-24** | `/sep24/*` | Interactive deposit / withdraw |
-| **SEP-38** | `GET /sep38/info`, `GET /sep38/price` | Quotes (thin adapter) |
-| **SEP-6** | `GET /sep6/info`, `GET /sep6/transactions` | Transfer info (thin adapter) |
-
-Interactive SEP-24 sessions open:
-
-`https://dashboard.remitflex.io/sep24/:sessionId?token=…`
-
-CORS allows Stellar wallet origins (e.g. `demo-wallet.stellar.org`) so browser clients can call the API.
-
-### Home domain
+Every call below uses a ramp customer token. Base URL: `https://api.remitflex.io/v1`.
 
 ```bash
-curl -s https://api.remitflex.io/.well-known/stellar.toml
+# Test customer. Add {"originOrgId":"<org id>"} to credit a merchant. data.accessToken is $TOKEN
+curl -s -X POST "$API_BASE/ramp-customers/auth/test-user" -H 'Content-Type: application/json' -d '{}'
+
+# Quote
+curl -s -X POST "$API_BASE/ramps/quotes" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"direction":"onramp","fiatCurrency":"GHS","cryptoAsset":"USDC","network":"stellar","inputAmount":"25"}'
+
+# Buy
+curl -s -X POST "$API_BASE/ramps/onramps" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"quoteId":"<quote id>","walletAddress":"<G... address>","paymentMethod":"mobile_money"}'
+
+# Track
+curl -s "$API_BASE/ramps/transactions/<transaction id>" -H "Authorization: Bearer $TOKEN"
 ```
 
-Point Demo Wallet at home domain **`api.remitflex.io`** (no `https://`). Prefer **SEP-24** over SEP-6 for interactive testing.
+To sell, create the quote with `"direction":"offramp"`, call `POST /ramps/offramps` with `"payoutMethod":"mobile_money"`, then get the account and memo from `GET /stellar/deposit-instructions/<transaction id>`. Send exactly that amount with that text memo.
 
-### Wallet test flow (Demo Wallet)
+Discovery: `GET /ramps/supported-currencies`, `/ramps/supported-assets`, `/ramps/payment-methods`, `/ramps/payout-methods`.
 
-<Steps>
-  <Step title="Desktop wallet">
-    Use Chrome/Brave + [Demo Wallet](https://demo-wallet.stellar.org) (Freighter optional). Fund Testnet XLM via Friendbot.
-  </Step>
-  <Step title="Discover">
-    Set home domain `api.remitflex.io` and confirm TOML / USDC.
-  </Step>
-  <Step title="Authenticate">
-    Complete SEP-10; Demo Wallet posts the signed challenge to `/sep10/auth` and receives a JWT.
-  </Step>
-  <Step title="Interactive transfer">
-    Start SEP-24 deposit or withdraw. Allow pop-ups — Remitflex opens the hosted ramp UI.
-  </Step>
-  <Step title="Complete on Remitflex">
-    **Continue as test user** → get quote → confirm. TEST mocks fiat; Stellar Testnet moves USDC when configured.
-  </Step>
-</Steps>
+## Stellar SEPs
 
-## Merchant Ramp API (overview)
+Home domain: **`api.remitflex.io`**. SEP endpoints allow any browser origin (`Access-Control-Allow-Origin: *`).
 
-1. Authenticate a **ramp customer** (email OTP or test user on TEST)
-2. Create a **quote**
-3. Create a **transaction** (buy = local → USDC, sell = USDC → local)
-4. Track until `COMPLETED` (TEST auto-advances fiat)
+| SEP | Path | Notes |
+|-----|------|-------|
+| **SEP-1** | `GET /.well-known/stellar.toml` | Anchor discovery |
+| **SEP-10** | `GET/POST /sep10/auth` | JSON or form-urlencoded. No `client_domain` or memo support yet |
+| **SEP-12** | `GET/PUT /sep12/customer` | See below |
+| **SEP-24** | `/sep24/*` | Interactive deposit and withdraw |
 
-Scopes: `api:read`, `api:write`. Org must be entitled to `ramps`.
+SEP-6, SEP-31 and SEP-38 aren't offered.
 
-Webhook events include `ramp.transaction.updated` when status changes.
+### SEP-24
 
-## What is live today
+Authenticate with SEP-10, then `POST /sep24/transactions/{deposit,withdraw}/interactive` with JSON, form or multipart bodies. Open the returned `url` for the hosted flow.
 
-- Production API SEP surface on **`api.remitflex.io`**
-- Dashboard ramps + SEP-24 interactive UI on **`dashboard.remitflex.io`**
-- Stellar **Testnet** USDC corridor + TEST fiat mocks
-- LIVE environment **locked** until ops enable it
+The returned `id` works for the whole transaction. `GET /sep24/transaction?id=<id>` answers `{ "transaction": { ... } }`:
+
+- `incomplete` until a transaction exists, whether it's created in the hosted flow or through the Ramp API with the same wallet (`expired` if the hour-long session runs out first).
+- Withdrawals in `pending_user_transfer_start` include `withdraw_anchor_account`, `withdraw_memo`, `withdraw_memo_type` and `amount_in`.
+- You can also look up by `stellar_transaction_id`. `external_transaction_id` is accepted, but no transaction has one on TEST yet, so it returns 404.
+
+`GET /sep24/transactions` lists the wallet's transactions under their ramp transaction ids.
+
+### SEP-12
+
+`GET /sep12/customer` returns `NEEDS_INFO` with `first_name` and `last_name` under `fields`. `PUT` takes those as JSON or multipart. On TEST, this creates a pre-approved test customer linked to the wallet, so `GET` then returns `ACCEPTED`.
+
+### Known gaps
+
+- SEP-24 transactions don't include `amount_fee` yet.
+- SEP errors use `{ "status": "error", "message": "..." }`, not SEP's `{ "error": "..." }`.
+
+## Merchants
+
+Merchants set on/off, markup and limits on the **Ramps** page in the [dashboard](https://dashboard.remitflex.io), or with `GET/PATCH /v1/org/ramps-config`.
+
+The page gives each merchant a link, `https://dashboard.remitflex.io/ramps?org=<org id>`. Customers using it see the merchant's name and get its settings, and their quotes and transactions are credited to the merchant, who can list them with `GET /v1/org/ramps/transactions` and receive `ramp.*` [webhooks](/guides/webhooks).
