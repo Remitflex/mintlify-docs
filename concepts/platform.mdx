@@ -1,10 +1,10 @@
 ---
 title: "Platform overview"
 sidebarTitle: "Overview"
-description: "How Remitflex fits together — orgs, API keys, products, and the unified ledger."
+description: "How Remitflex fits together — orgs, API keys, products, and the ledger."
 ---
 
-Remitflex gives you **programmable money movement** over HTTPS. You create payment intents — collection routes, pay links, or local fiat orders — fund them, and read status from one ledger.
+Remitflex gives you **programmable money movement** over HTTPS. You create payment intents — collection routes, pay links, or ramp transactions — fund them, and track their status.
 
 Your integration never talks to blockchains, exchanges, or bank networks directly. You talk to Remitflex.
 
@@ -33,10 +33,9 @@ flowchart TD
 | **Customer** | A payer, beneficiary, or counterparty under your org. Orders are tied to customers for reporting. |
 | **Payment link** | Cross-chain pay URL (fixed or open amount) with hosted pay page and embed. API: `/v1/collections`. |
 | **Payment route** | Cross-chain collection route with a persistent deposit address. |
-| **Offramp** | Stablecoin in → local fiat bank payout. |
-| **Onramp** | Local fiat deposit → stablecoin delivery to a wallet. |
+| **Ramp** | Buy or sell USDC on Stellar for Ghana cedis. Test mode today. |
 | **cNGN** | Customer Smart Wallet rails — NGN VA, convert, withdraw, bank payout. |
-| **Transaction** | Ledger row for any product above — use for dashboards and reconciliation. |
+| **Transaction** | Ledger row for payment links, payment routes and cNGN — use for dashboards and reconciliation. |
 | **API key** | Scoped programmatic access. Created in the dashboard. |
 
 ## Authentication layers
@@ -56,8 +55,7 @@ API base: `https://api.remitflex.io/v1`
 |---------|----------|----------------|----------|
 | **Payment links** | — (payer funds) | Stablecoin at your wallet | Invoices, checkout, embeddable pay buttons |
 | **Payment routes** | — (payer funds) | Stablecoin on your chosen chain | Persistent collection addresses |
-| **Offramps** | Stablecoin | Local fiat in a bank account | Supplier payouts, payroll, remittance to bank |
-| **Onramps** | — (user deposits fiat) | Stablecoin at a wallet | Funding crypto wallets from local currency |
+| **Ramps** | Cedis or USDC | USDC at a Stellar wallet, or cedis | Buying and selling USDC (test mode) |
 | **cNGN** | NGN or wallet tokens | Wallet / NGN bank | Customer VA + convert + payout |
 
 ## Scopes

@@ -4,7 +4,7 @@ sidebarTitle: "Webhooks"
 description: "Receive signed HTTPS POSTs on every money-flow status change."
 ---
 
-RemitFlex can POST signed JSON events to your HTTPS endpoints whenever a payment route, collection, local fiat order, cNGN object, ramp transaction or customer KYC status is created or changes status.
+RemitFlex can POST signed JSON events to your HTTPS endpoints whenever a payment route, collection, cNGN object, ramp transaction or customer KYC status is created or changes status.
 
 Manage endpoints in the [merchant app](https://dashboard.remitflex.io/settings?tab=webhooks) under **Settings → Webhooks**, or via the API with JWT or an API key that includes `api:read` / `api:write`.
 
@@ -64,7 +64,6 @@ Compare `v1` from the header to `expected` (constant-time). Reject if the timest
 |--------|-------|
 | Payment routes | `payment_route.created`, `payment_route.updated`, `payment_route.deposit.updated` |
 | Collections | `collection.created`, `collection.updated` |
-| Local fiat | `offramp.created`, `offramp.updated`, `onramp.created`, `onramp.updated` |
 | cNGN | `cngn.convert.*`, `cngn.withdrawal.*`, `cngn.payout.*`, `cngn.payin.*`, `cngn.deposit.*` (`.created` / `.updated`); `cngn.customer.enabled`, `cngn.customer.failed` |
 | Customer KYC | `customer.kyc.pending`, `customer.kyc.approved`, `customer.kyc.rejected` |
 | Ramps | `ramp.quote.created`, `ramp.transaction.created`, `ramp.transaction.updated` (only for customers who came through your link; `data.status` holds the new status) |

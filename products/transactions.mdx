@@ -1,7 +1,7 @@
 ---
 title: "Transactions ledger"
 sidebarTitle: "Transactions"
-description: "Unified local ledger of payment routes, payment links, local fiat, and cNGN."
+description: "Ledger of payment routes, payment links, and cNGN."
 ---
 
 **Scope:** `api:read`  
@@ -13,13 +13,15 @@ One endpoint for reconciliation across Remitflex products. Returns up to 200 rec
 |--------|---------|
 | `payment_route` | Cross-chain route deposit |
 | `collection` | Payment link |
-| `offramp` | Local fiat payout (`/v1/offramps`) |
-| `onramp` | Local fiat deposit (`/v1/onramps`) |
 | `cngn_convert` | cNGN wallet convert |
 | `cngn_withdrawal` | cNGN wallet withdrawal |
 | `cngn_payout` | cNGN → NGN bank payout |
 | `cngn_payin` | Temporary VA payin |
 | `cngn_deposit` | Permanent VA deposit |
+
+<Note>
+  [Ramp](/products/ramps) transactions aren't in this ledger yet. Merchants list them with `GET /v1/org/ramps/transactions`, and customers with `GET /v1/ramps/transactions`.
+</Note>
 
 Each row includes `status`, `amount`, `destination`, and `receipt`. In the merchant dashboard, **Receipt** opens a branded receipt card (download / print) built from that `receipt` blob. Terminal statuses also email a branded receipt to the creating dashboard user, and to the linked customer when **Settings → Customer receipts** is on (`org.customerReceiptsEnabled`, default on).
 
@@ -33,15 +35,13 @@ curl "https://api.remitflex.io/v1/transactions?customerId=cus_abc123" \
 For product-specific history, the same `?customerId=` filter is on:
 
 - cNGN: `/v1/cngn/payins`, `/deposits`, `/converts`, `/withdrawals`, `/payouts`
-- Local fiat: `/v1/offramps`, `/v1/onramps`
 - Payment routes: `/v1/payment-routes`, `/v1/payment-routes/deposits`
 - Payment links: `/v1/collections`
 
-See [cNGN](/products/cngn) and [Local fiat](/products/fiat-rails).
+See [cNGN](/products/cngn).
 
 ## Refreshing status
 
 - Payment routes: `POST /v1/payment-routes/{paymentRouteId}/deposits/sync`
 - Payment links: `POST /v1/collections/{collectionId}/sync`
-- Local fiat: `GET /v1/offramps/:orderId`, `GET /v1/onramps/:orderId?poll=true`
 - cNGN: `GET /v1/cngn/converts/{convertId}`, `/withdrawals/{withdrawalId}`, `/payouts/{payoutId}`, `/payins/{payinId}`, `/deposits/{depositId}`

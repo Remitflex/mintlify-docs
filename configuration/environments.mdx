@@ -20,7 +20,7 @@ Test and live traffic use the **same base URL**. There is no separate sandbox ho
 | Dashboard JWT | `X-Remitflex-Environment: test` or `live` (defaults to `live` if omitted) |
 
 ```bash
-curl https://api.remitflex.io/v1/fiat/currencies \
+curl https://api.remitflex.io/v1/customers \
   -H "Authorization: Bearer rmf_test_..."
 ```
 
@@ -43,7 +43,7 @@ Create keys in the [dashboard](https://dashboard.remitflex.io) under **Settings 
 
 ## Test mode is fully simulated
 
-When you use the **test** environment (`rmf_test_` keys or dashboard test mode), Remitflex routes provider calls to **in-process simulators** — not Relay, PayCrest, StRails, or on-chain rails.
+When you use the **test** environment (`rmf_test_` keys or dashboard test mode), Remitflex routes provider calls to **in-process simulators** — not Relay, StRails, or on-chain rails.
 
 - No real cross-chain bridging, fiat settlement, or wallet movements
 - Simulated deposit addresses and request IDs (for example `sim_relay_…`)
@@ -73,7 +73,7 @@ Live mode (`rmf_live_`) uses real provider credentials and real money movement.
     Replace `rmf_test_...` with `rmf_live_...` in production config.
   </Step>
   <Step title="Verify">
-    Run a small payment link or offramp end-to-end, then check [Transactions](/products/transactions).
+    Run a small payment link end-to-end, then check [Transactions](/products/transactions).
   </Step>
 </Steps>
 

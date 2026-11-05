@@ -61,8 +61,6 @@
             "group": "Concepts",
             "pages": [
               "concepts/platform",
-              "concepts/networks-and-corridors",
-              "concepts/corridor-matrix",
               "concepts/stablecoins"
             ]
           },
@@ -70,26 +68,21 @@
             "group": "Collect",
             "pages": [
               "products/payment-links",
-              "products/payment-routes"
+              "products/payment-routes",
+              "concepts/networks-and-corridors",
+              "concepts/corridor-matrix"
             ]
           },
           {
-            "group": "Convert & FX",
-            "pages": [
-              "products/rates"
-            ]
-          },
-          {
-            "group": "Stellar",
+            "group": "Ramps",
             "pages": [
               "guides/stellar-quickstart",
               "products/ramps"
             ]
           },
           {
-            "group": "Local money",
+            "group": "Stablecoin integrations",
             "pages": [
-              "products/fiat-rails",
               "products/cngn"
             ]
           },
@@ -143,140 +136,117 @@
             ]
           },
           {
-            "group": "Discovery",
-            "pages": [
-              "GET /payment-routes/chains",
-              "GET /payment-routes/corridors",
-              "GET /payment-routes/currencies",
-              "GET /collections/chains",
-              "GET /collections/corridors"
-            ]
-          },
-          {
-            "group": "Payment routes",
-            "pages": [
-              "GET /payment-routes",
-              "POST /payment-routes",
-              "GET /payment-routes/deposits",
-              "GET /payment-routes/{paymentRouteId}",
-              "GET /payment-routes/{paymentRouteId}/deposits",
-              "POST /payment-routes/{paymentRouteId}/deposits/sync",
-              "DELETE /payment-routes/{paymentRouteId}"
-            ]
-          },
-          {
-            "group": "Payment links",
-            "pages": [
-              "GET /collections",
-              "POST /collections",
-              "GET /collections/{collectionId}",
-              "PATCH /collections/{collectionId}",
-              "POST /collections/{collectionId}/sync",
-              "POST /collections/{collectionId}/cancel",
-              "POST /collections/{collectionId}/logo",
-              "PATCH /collections/{collectionId}/embed-config",
-              "GET /pay/{collectionId}/embed-config",
-              "GET /pay/{collectionId}",
-              "GET /pay/{collectionId}/logo",
-              "POST /pay/{collectionId}/quote"
-            ]
-          },
-          {
-            "group": "Ramps",
-            "pages": [
-              "POST /ramp-customers/auth/test-user",
-              "GET /ramps/supported-currencies",
-              "GET /ramps/supported-assets",
-              "GET /ramps/payment-methods",
-              "GET /ramps/payout-methods",
-              "POST /ramps/quotes",
-              "POST /ramps/onramps",
-              "POST /ramps/offramps",
-              "GET /ramps/transactions",
-              "GET /ramps/transactions/{transactionId}",
-              "GET /stellar/deposit-instructions/{transactionId}"
-            ]
-          },
-          {
-            "group": "Ramps merchant",
-            "pages": [
-              "GET /org/ramps-config",
-              "PATCH /org/ramps-config",
-              "GET /org/ramps/transactions"
-            ]
-          },
-          {
-            "group": "Stellar SEPs",
-            "pages": [
-              "GET /.well-known/stellar.toml",
-              "GET /sep10/auth",
-              "POST /sep10/auth",
-              "GET /sep12/customer",
-              "PUT /sep12/customer",
-              "GET /sep24/info",
-              "POST /sep24/transactions/deposit/interactive",
-              "POST /sep24/transactions/withdraw/interactive",
-              "GET /sep24/transaction",
-              "GET /sep24/transactions",
-              "POST /sep24/account/link"
-            ]
-          },
-          {
-            "group": "Local fiat",
+            "group": "Collect",
             "pages": [
               {
-                "group": "Offramps",
+                "group": "Payment links",
                 "pages": [
-                  "GET /offramps",
-                  "POST /offramps",
-                  "GET /offramps/{orderId}",
-                  "PATCH /offramps/{orderId}/external-transfer",
-                  "DELETE /offramps/{orderId}",
-                  "GET /offramps/by-external-transfer/{externalTransferId}"
+                  "GET /collections/chains",
+                  "GET /collections/corridors",
+                  "GET /collections",
+                  "POST /collections",
+                  "GET /collections/{collectionId}",
+                  "PATCH /collections/{collectionId}",
+                  "POST /collections/{collectionId}/sync",
+                  "POST /collections/{collectionId}/cancel",
+                  "POST /collections/{collectionId}/logo",
+                  "PATCH /collections/{collectionId}/embed-config",
+                  "GET /pay/{collectionId}/embed-config",
+                  "GET /pay/{collectionId}",
+                  "GET /pay/{collectionId}/logo",
+                  "POST /pay/{collectionId}/quote"
                 ]
               },
               {
-                "group": "Onramps",
+                "group": "Payment routes",
                 "pages": [
-                  "GET /onramps",
-                  "POST /onramps",
-                  "GET /onramps/{orderId}"
-                ]
-              },
-              {
-                "group": "Reference data",
-                "pages": [
-                  "GET /fiat/currencies",
-                  "GET /fiat/institutions/{currencyCode}",
-                  "POST /fiat/verify-account",
-                  "GET /fiat/rates/{token}/{amount}/{currency}"
+                  "GET /payment-routes/chains",
+                  "GET /payment-routes/corridors",
+                  "GET /payment-routes/currencies",
+                  "GET /payment-routes",
+                  "POST /payment-routes",
+                  "GET /payment-routes/deposits",
+                  "GET /payment-routes/{paymentRouteId}",
+                  "GET /payment-routes/{paymentRouteId}/deposits",
+                  "POST /payment-routes/{paymentRouteId}/deposits/sync",
+                  "DELETE /payment-routes/{paymentRouteId}"
                 ]
               }
             ]
           },
           {
-            "group": "cNGN",
+            "group": "Ramps",
             "pages": [
-              "POST /cngn/customers/{customerId}/enable",
-              "GET /cngn/customers/{customerId}/wallets",
-              "GET /cngn/customers/{customerId}/history",
-              "GET /cngn/converts",
-              "POST /cngn/converts",
-              "GET /cngn/converts/{convertId}",
-              "GET /cngn/withdrawals",
-              "POST /cngn/withdrawals",
-              "GET /cngn/withdrawals/{withdrawalId}",
-              "GET /cngn/banks",
-              "POST /cngn/payouts/resolve-account",
-              "GET /cngn/payouts",
-              "POST /cngn/payouts",
-              "GET /cngn/payouts/{payoutId}",
-              "GET /cngn/payins",
-              "POST /cngn/payins",
-              "GET /cngn/payins/{payinId}",
-              "POST /cngn/payins/{payinId}/consolidate",
-              "GET /cngn/deposits",
-              "GET /cngn/deposits/{depositId}"
+              {
+                "group": "Ramp API",
+                "pages": [
+                  "POST /ramp-customers/auth/test-user",
+                  "GET /ramps/supported-currencies",
+                  "GET /ramps/supported-assets",
+                  "GET /ramps/payment-methods",
+                  "GET /ramps/payout-methods",
+                  "POST /ramps/quotes",
+                  "POST /ramps/onramps",
+                  "POST /ramps/offramps",
+                  "GET /ramps/transactions",
+                  "GET /ramps/transactions/{transactionId}",
+                  "GET /stellar/deposit-instructions/{transactionId}"
+                ]
+              },
+              {
+                "group": "Merchant settings",
+                "pages": [
+                  "GET /org/ramps-config",
+                  "PATCH /org/ramps-config",
+                  "GET /org/ramps/transactions"
+                ]
+              },
+              {
+                "group": "Stellar SEPs",
+                "pages": [
+                  "GET /.well-known/stellar.toml",
+                  "GET /sep10/auth",
+                  "POST /sep10/auth",
+                  "GET /sep12/customer",
+                  "PUT /sep12/customer",
+                  "GET /sep24/info",
+                  "POST /sep24/transactions/deposit/interactive",
+                  "POST /sep24/transactions/withdraw/interactive",
+                  "GET /sep24/transaction",
+                  "GET /sep24/transactions",
+                  "POST /sep24/account/link"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Stablecoin integrations",
+            "pages": [
+              {
+                "group": "cNGN",
+                "pages": [
+                  "POST /cngn/customers/{customerId}/enable",
+                  "GET /cngn/customers/{customerId}/wallets",
+                  "GET /cngn/customers/{customerId}/history",
+                  "GET /cngn/converts",
+                  "POST /cngn/converts",
+                  "GET /cngn/converts/{convertId}",
+                  "GET /cngn/withdrawals",
+                  "POST /cngn/withdrawals",
+                  "GET /cngn/withdrawals/{withdrawalId}",
+                  "GET /cngn/banks",
+                  "POST /cngn/payouts/resolve-account",
+                  "GET /cngn/payouts",
+                  "POST /cngn/payouts",
+                  "GET /cngn/payouts/{payoutId}",
+                  "GET /cngn/payins",
+                  "POST /cngn/payins",
+                  "GET /cngn/payins/{payinId}",
+                  "POST /cngn/payins/{payinId}/consolidate",
+                  "GET /cngn/deposits",
+                  "GET /cngn/deposits/{depositId}"
+                ]
+              }
             ]
           },
           {
@@ -352,7 +322,7 @@
     },
     {
       "source": "/products/swaps",
-      "destination": "/products/rates"
+      "destination": "/products/ramps"
     },
     {
       "source": "/api-reference/swaps/:slug*",
@@ -360,6 +330,26 @@
     },
     {
       "source": "/api-reference/swap-rates-solana/:slug*",
+      "destination": "/api-reference/overview"
+    },
+    {
+      "source": "/products/rates",
+      "destination": "/products/ramps"
+    },
+    {
+      "source": "/products/fiat-rails",
+      "destination": "/products/ramps"
+    },
+    {
+      "source": "/api-reference/offramps/:slug*",
+      "destination": "/api-reference/overview"
+    },
+    {
+      "source": "/api-reference/onramps/:slug*",
+      "destination": "/api-reference/overview"
+    },
+    {
+      "source": "/api-reference/fiat-reference/:slug*",
       "destination": "/api-reference/overview"
     }
   ],

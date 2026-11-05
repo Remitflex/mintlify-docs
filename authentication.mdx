@@ -9,7 +9,7 @@ Remitflex has two authentication modes:
 | Mode | Used for | Header |
 |------|----------|--------|
 | **Dashboard JWT** | Login, signup, API key management, admin ops | `Authorization: Bearer <accessToken>` |
-| **API key** | Payment routes, payment links, cNGN, local fiat, rates, customers, transactions | `Authorization: Bearer rmf_live_...` or `rmf_test_...` |
+| **API key** | Payment routes, payment links, cNGN, customers, transactions | `Authorization: Bearer rmf_live_...` or `rmf_test_...` |
 
 This guide covers **API keys** for programmatic integrations. Dashboard login uses email OTP and JWT — see your dashboard app for that flow.
 
@@ -90,10 +90,10 @@ Secret API keys use a simple **read / write** model. Scopes are enforced on API-
 
 | Scope | Access |
 |-------|--------|
-| `api:read` | List and fetch all business resources (customers, transactions, routes, links, cNGN, local fiat, rates, webhooks) |
+| `api:read` | List and fetch all business resources (customers, transactions, routes, links, cNGN, webhooks) |
 | `api:write` | Create and mutate those resources (**implies read**) |
 
-New keys should use only these scopes. Existing keys with older product scopes (`transfers:*`, `collections:*`, `offramps:*`, etc.) still work — RemitFlex treats any legacy write as full write, and any legacy read as full read.
+New keys should use only these scopes. Existing keys with older product scopes (`transfers:*`, `collections:*`, etc.) still work — RemitFlex treats any legacy write as full write, and any legacy read as full read.
 
 **Publishable keys** (`rmf_pk_*`) are embed-safe and receive only `collections:read` (pay-page / embed reads). They cannot create or mutate resources — use a secret key or dashboard JWT for writes.
 
@@ -101,7 +101,7 @@ Default for backend integrations: **full access** (`api:read` + `api:write`).
 
 ## Product entitlements
 
-Separate from API key scopes, products are controlled per organisation (`payment_links`, `payment_routes`, `offramps`, `onramps`, `cngn`, `webhooks`, `fiat_settlement`, `ramps`). See [Product access](/guides/product-access). If your org can't use a product, its routes return **403** with `errors.code: feature_not_entitled`.
+Separate from API key scopes, products are controlled per organisation (`payment_links`, `payment_routes`, `cngn`, `webhooks`, `fiat_settlement`, `ramps`). See [Product access](/guides/product-access). If your org can't use a product, its routes return **403** with `errors.code: feature_not_entitled`.
 
 Merchants can list status with `GET /v1/me/features` and request access with `POST /v1/features/:code/request` (JWT or API key with `api:write`). Platform admins approve or deny via `/v1/admin/ops/features/*`.
 

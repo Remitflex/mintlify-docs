@@ -10,7 +10,7 @@ Use **`rmf_test_`** keys against `https://api.remitflex.io/v1` for merchant APIs
 |---|------|------|
 | Key prefix | `rmf_test_` | `rmf_live_` |
 | Base URL | `https://api.remitflex.io/v1` | Same |
-| Most products | In-process simulators (no real Relay/PayCrest/StRails) | Live providers |
+| Most products | In-process simulators (no real Relay/StRails) | Live providers |
 | **Stellar Ramps / SEPs** | **Real Stellar Testnet** + mocked fiat | Locked until `RAMPS_LIVE_ENABLED` |
 
 ```bash
@@ -24,24 +24,22 @@ export API_BASE="https://api.remitflex.io/v1"
 |---------|----------------|----------------|
 | [Payment links](/products/payment-links) | Simulated Relay deposit → auto-settle ~8s | [Payment link](#payment-link-invoice) |
 | [Payment routes](/products/payment-routes) | Simulated deposits, no on-chain send | [Payment route](#payment-route) |
-| [Local fiat](/products/fiat-rails) on/offramps | Simulated PayCrest / rates | [Offramp quote](#offramp-quote-local-fiat) |
 | [cNGN](/products/cngn) | StRails simulators / linked flows | [cNGN docs](/products/cngn) |
-| [Rates](/products/rates) | Simulated or manual FX tables | Fiat rates curl below |
 | [Customers](/products/customers) / [Transactions](/products/transactions) | Real Remitflex ledger rows in TEST | Dashboard + list APIs |
 | [Webhooks](/guides/webhooks) | Real outbound HTTPS on simulated events | [Webhooks](#webhooks) |
 | [Ramps + Stellar SEPs](/products/ramps) | **Real Testnet USDC** + **mocked MoMo/bank** | [Stellar corridor](#stellar-corridor-ramps--seps) |
 
 <Info>
-  Sandbox curls below use **`rmf_test_`** keys and **simulated** Relay/PayCrest/StRails — not Stellar Testnet. The [Stellar corridor](#stellar-corridor-ramps--seps) is different: it hits the live anchor on **Testnet**.
+  Sandbox curls below use **`rmf_test_`** keys and **simulated** Relay/StRails — not Stellar Testnet. The [Stellar corridor](#stellar-corridor-ramps--seps) is different: it hits the live anchor on **Testnet**.
 </Info>
 
-## Simulated settlement (Relay / PayCrest / StRails)
+## Simulated settlement (Relay / StRails)
 
 Test mode for those providers never calls external APIs. Instead:
 
 1. **Create** — API returns a simulated deposit address and provider id (for example `sim_relay_…`).
 2. **Auto-settle** — After about **8 seconds** (`SANDBOX_AUTO_SETTLE_MS`), the simulator marks the request successful.
-3. **Sync** — Background jobs sync simulated status into routes, collections, offramps.
+3. **Sync** — Background jobs sync simulated status into routes and collections.
 4. **Force** — `POST /v1/sandbox/simulate` (test environment only).
 
 ```bash
@@ -57,7 +55,7 @@ curl -s -X POST "$API_BASE/sandbox/simulate" \
   }' | jq .
 ```
 
-Supported `provider` values: `relay`, `paycrest`, `strails`.
+Supported `provider` values: `relay`, `strails`.
 
 ## Payment link (invoice)
 
@@ -114,18 +112,6 @@ curl -s -X POST "$API_BASE/payment-routes" \
     "destinationAddress": "YOUR_WALLET"
   }' | jq .
 ```
-
-## Offramp quote (local fiat)
-
-```bash
-curl -s "$API_BASE/fiat/currencies" \
-  -H "Authorization: Bearer $REMITFLEX_API_KEY" | jq .
-
-curl -s "$API_BASE/fiat/rates/USDC/10/NGN" \
-  -H "Authorization: Bearer $REMITFLEX_API_KEY" | jq .
-```
-
-See [Local fiat](/products/fiat-rails) for the full order flow.
 
 ## Webhooks
 

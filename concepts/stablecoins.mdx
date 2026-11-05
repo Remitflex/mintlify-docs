@@ -6,8 +6,6 @@ description: "Why Remitflex uses stablecoins and which assets are supported toda
 
 Stablecoins are blockchain tokens pegged to fiat currencies like USD or EUR. Remitflex uses them as the settlement layer so you get fast, programmable money movement without building wallet or exchange infrastructure yourself.
 
-Local fiat products (offramps and onramps) bridge stablecoins to bank accounts in supported African markets.
-
 ## Why stablecoins for cross-border
 
 | Traditional wires | Stablecoins via Remitflex |
@@ -23,24 +21,18 @@ Local fiat products (offramps and onramps) bridge stablecoins to bank accounts i
 |---------|--------|
 | **Payment routes & links** | Settle to Base USDC/USDT or Solana USDC/USDT/EURC — see [corridor matrix](/concepts/corridor-matrix) |
 | **cNGN** | CNGN, USDC, USDT on Base (customer wallet) |
-| **Offramps** | Stablecoin in (e.g. USDC on Base) → local fiat out |
-| **Onramps** | Local fiat in (e.g. NGN) → stablecoin out (e.g. USDC) |
+| **Ramps** | USDC on Stellar, bought and sold for Ghana cedis (test mode) |
 
 Check live support before integrating:
 
 ```bash
-# Cross-chain discovery
 curl https://api.remitflex.io/v1/payment-routes/chains \
-  -H "Authorization: Bearer $REMITFLEX_API_KEY"
-
-# Local fiat currencies
-curl https://api.remitflex.io/v1/fiat/currencies \
   -H "Authorization: Bearer $REMITFLEX_API_KEY"
 ```
 
 ## Common assets in African flows
 
-**USDC** — USD-pegged stablecoin. Default for treasury, diaspora pay-ins, and local fiat offramps. Broad liquidity on Solana and EVM chains.
+**USDC** — USD-pegged stablecoin. Default for treasury and diaspora pay-ins. Broad liquidity on Solana and EVM chains.
 
 **EURC** — EUR-pegged stablecoin on Solana (settlement). Useful when your counterparty needs euros without a USD→EUR conversion step.
 
@@ -52,8 +44,8 @@ curl https://api.remitflex.io/v1/fiat/currencies \
 
 Remitflex handles deposit addresses, on-chain execution, bank disbursement, and status tracking. Your integration:
 
-1. Creates a payment route, payment link, offramp, onramp, or cNGN order (optionally tied to a [customer](/products/customers))
+1. Creates a payment route, payment link, ramp transaction, or cNGN order (optionally tied to a [customer](/products/customers))
 2. Funds the order or shares deposit details with the payer
 3. Polls status or reads the [transactions ledger](/products/transactions)
 
-See product guides: [Payment routes](/products/payment-routes), [Payment links](/products/payment-links), [Local fiat](/products/fiat-rails), [cNGN](/products/cngn).
+See product guides: [Payment routes](/products/payment-routes), [Payment links](/products/payment-links), [Ramps](/products/ramps), [cNGN](/products/cngn).

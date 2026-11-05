@@ -6,16 +6,6 @@ description: "NGN deposits, temporary payins, wallet converts, withdrawals, and 
 
 RemitFlex **cNGN** APIs move Naira and cNGN for a **customer**: permanent bank deposit account, one-time payins, convert between `CNGN` / `USDC` / `USDT`, withdraw crypto, or pay out to a Nigerian bank.
 
-These are **not** the same as:
-
-| Product | What it does |
-|---------|----------------|
-| [Local fiat](/products/fiat-rails) | Stablecoin ↔ local bank via `/v1/offramps` and `/v1/onramps` (no customer Smart Wallet) |
-
-<Tip>
-  Use **local fiat** for one-off bank payouts/deposits from your treasury. Use **cNGN** when the customer needs a linked wallet, permanent VA, or on-wallet CNGN/USDC/USDT converts.
-</Tip>
-
 **Prerequisite:** Enable cNGN for the customer with BVN (dashboard **Customers → cNGN**, or API below). That creates the Smart Wallet and deposit account.
 
 ## Enable cNGN
