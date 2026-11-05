@@ -4327,7 +4327,7 @@ paths:
     post:
       operationId: sep24AccountLink
       summary: Link wallet to a customer
-      description: "`https://api.remitflex.io/sep24/account/link`. Remitflex extension. A wallet returning on TEST with a new test customer gets `session`, the sign-in for the customer it's already linked to."
+      description: "`https://api.remitflex.io/sep24/account/link`. Remitflex extension. Each wallet belongs to one customer. On TEST, if a wallet comes back with a new test customer, it stays with its original customer and keeps its history, and the response includes `session` to sign in as that customer. Use a new wallet to get a new customer."
       tags: [Stellar SEPs]
       security:
         - Sep10Auth: []
