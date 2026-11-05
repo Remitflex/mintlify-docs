@@ -4277,7 +4277,7 @@ paths:
     get:
       operationId: getSep24Transaction
       summary: SEP-24 get transaction
-      description: "`https://api.remitflex.io/sep24/transaction`. Provide one of the parameters. Answers `{ \"transaction\": { ... } }`. Withdrawals at `pending_user_transfer_start` include `withdraw_anchor_account`, `withdraw_memo`, `withdraw_memo_type` and `amount_in`."
+      description: "`https://api.remitflex.io/sep24/transaction`. Provide one of the parameters. Answers `{ \"transaction\": { ... } }`. Includes `amount_fee` and `amount_fee_asset`, except on older transactions. Withdrawals at `pending_user_transfer_start` include `withdraw_anchor_account`, `withdraw_memo`, `withdraw_memo_type` and `amount_in`."
       tags: [Stellar SEPs]
       security:
         - Sep10Auth: []
@@ -4317,9 +4317,7 @@ paths:
         - Sep10Auth: []
       responses:
         "200":
-          description: "`transactions`."
-        "403":
-          description: The wallet has no linked customer yet.
+          description: "`transactions`. Empty if the wallet has no customer yet."
 
   /sep24/account/link:
     servers:
