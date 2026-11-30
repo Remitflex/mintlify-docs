@@ -10,7 +10,7 @@ Use **`rmf_test_`** keys against `https://api.remitflex.io/v1` for merchant APIs
 |---|------|------|
 | Key prefix | `rmf_test_` | `rmf_live_` |
 | Base URL | `https://api.remitflex.io/v1` | Same |
-| Most products | In-process simulators (no real Relay/StRails) | Live providers |
+| Most products | In-process simulators (no real providers) | Live providers |
 | **Stellar Ramps / SEPs** | **Real Stellar Testnet** + mocked fiat | Locked until `RAMPS_LIVE_ENABLED` |
 
 ```bash
@@ -22,7 +22,7 @@ export API_BASE="https://api.remitflex.io/v1"
 
 | Product | How TEST works | Where to start |
 |---------|----------------|----------------|
-| [Payment links](/products/payment-links) | Simulated Relay deposit → auto-settle ~8s | [Payment link](#payment-link-invoice) |
+| [Payment links](/products/payment-links) | Simulated deposit → auto-settle ~8s | [Payment link](#payment-link-invoice) |
 | [Payment routes](/products/payment-routes) | Simulated deposits, no on-chain send | [Payment route](#payment-route) |
 | [cNGN](/products/cngn) | StRails simulators / linked flows | [cNGN docs](/products/cngn) |
 | [Customers](/products/customers) / [Transactions](/products/transactions) | Real Remitflex ledger rows in TEST | Dashboard + list APIs |
@@ -30,10 +30,10 @@ export API_BASE="https://api.remitflex.io/v1"
 | [Ramps + Stellar SEPs](/products/ramps) | **Real Testnet USDC** + **mocked MoMo/bank** | [Stellar corridor](#stellar-corridor-ramps--seps) |
 
 <Info>
-  Sandbox curls below use **`rmf_test_`** keys and **simulated** Relay/StRails — not Stellar Testnet. The [Stellar corridor](#stellar-corridor-ramps--seps) is different: it hits the live anchor on **Testnet**.
+  Sandbox curls below use **`rmf_test_`** keys and **simulated** crypto routing and cNGN rails — not Stellar Testnet. The [Stellar corridor](#stellar-corridor-ramps--seps) is different: it hits the live anchor on **Testnet**.
 </Info>
 
-## Simulated settlement (Relay / StRails)
+## Simulated settlement (crypto routing and cNGN)
 
 Test mode for those providers never calls external APIs. Instead:
 
@@ -55,7 +55,7 @@ curl -s -X POST "$API_BASE/sandbox/simulate" \
   }' | jq .
 ```
 
-Supported `provider` values: `relay`, `strails`.
+Supported `provider` values: `relay` (crypto routing: payment links and routes) and `strails` (cNGN).
 
 ## Payment link (invoice)
 
@@ -136,7 +136,7 @@ Send `Idempotency-Key` on every mutating request.
 
 ## Stellar corridor (Ramps + SEPs)
 
-This corridor is **not** the Relay sandbox. It uses:
+This corridor is **not** the crypto-routing sandbox. It uses:
 
 | Layer | TEST behaviour |
 |-------|----------------|

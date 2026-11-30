@@ -1,0 +1,45 @@
+---
+title: "Security"
+description: "How RemitFlex protects your account, your payouts and your integration."
+---
+
+RemitFlex screens every crypto payment, limits payouts to wallets you approve, and signs every webhook. This page lists the controls and what you need to do on your side.
+
+## Account access
+
+- **Verified businesses only.** Every organisation completes KYB, and RemitFlex activates it before it can take live payments.
+- **Scoped API keys.** Keys are `rmf_live_…` or `rmf_test_…`, carry `api:read` or `api:write` scopes, and are shown once when created. Revoke a key in the Dashboard at any time.
+- **Live and test are separate.** Test keys only reach simulators. Live data is never visible to test keys.
+- **Organisation isolation.** Every request is scoped to the organisation that owns the key. One merchant can't read or change another's payments, customers or settings.
+
+## Payout protection
+
+- **Payout allowlist.** Turn it on in **Settings** and payment links and routes can only settle to wallets on the list. Requests to any other address are refused with `destination_not_allowed`.
+- **Emailed code to add a wallet.** Saving a payout wallet needs a one-time code, emailed to the user behind the request (`POST /org/step-up`). A leaked API key alone can't add a wallet.
+- **Alert on every change.** Every time a wallet is added, an email alert goes to the user who added it.
+- **Pick saved wallets by id.** Send `destinationWalletId` instead of typing an address, so a payment can't settle to a mistyped wallet.
+
+## Payments
+
+- **Screening.** Every crypto payment is screened before quoting and before settlement. See [Transaction screening](/security/screening).
+- **One-time deposit addresses.** Each payment link quote gets its own address, tied to one amount, token and network.
+- **Quote deadlines.** Fixed-amount quotes expire at `quoteValidUntil`, and unpaid payments move to `expired`. Late deposits are still tracked to completion.
+- **Safe retries.** Mutating API requests need an `Idempotency-Key`, so a retried request never creates a second payment.
+
+## Webhooks
+
+- **Signed.** Every delivery carries `X-Remitflex-Signature: t=<timestamp>,v1=<HMAC-SHA256>` over `<timestamp>.<raw body>`, using your endpoint's secret. Verify it, and reject timestamps older than 5 minutes. See [Webhooks](/guides/webhooks).
+- **Rotatable secrets.** Rotate an endpoint's secret with `POST /webhooks/{webhookEndpointId}/rotate-secret`.
+- **Safe destinations.** Webhook URLs must be public HTTPS endpoints. Private and internal network addresses are refused, and redirects are not followed.
+- **Retries and replay.** Failed deliveries retry with backoff. You can replay one delivery, or every abandoned delivery after an outage.
+
+## Your side
+
+- Store API keys and webhook secrets in a secret manager, never in client code.
+- Turn on the payout allowlist before going live.
+- Pay out or release goods only on `status: "completed"`.
+- Ask payers for a refund address they control, not an exchange deposit address.
+
+## Report a vulnerability
+
+Email [support@remitflex.io](mailto:support@remitflex.io) with the subject **Security**. Include the steps to reproduce, the affected endpoint or page, and the impact. Please don't test against other merchants' data or run load tests on production.

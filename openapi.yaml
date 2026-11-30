@@ -96,17 +96,11 @@ components:
 
     CreatePaymentRouteRequest:
       type: object
-      required:
-        [
-          name,
-          originChainKey,
-          destinationChainKey,
-          destinationCurrency,
-          destinationAddress,
-        ]
+      required: [name, originChainKey, destinationChainKey, destinationCurrency]
       description: >
         Specify networks with `originChainKey` / `destinationChainKey`. Use token codes like `USDC`
-        for `destinationCurrency`.
+        for `destinationCurrency`. Send the payout wallet as `destinationWalletId` (a saved wallet from
+        `GET /org/destinations`) or as a raw `destinationAddress`. One of the two is required.
       properties:
         name:
           type: string
@@ -132,6 +126,12 @@ components:
           type: string
           minLength: 8
           maxLength: 128
+          description: Payout wallet on the settlement network. Omit when you send `destinationWalletId`.
+        destinationWalletId:
+          type: string
+          description: >
+            Id of a saved payout wallet (`GET /org/destinations`). Used instead of `destinationAddress`.
+            If you send both, they must match.
         refundTo:
           type: string
           minLength: 8
@@ -327,7 +327,9 @@ components:
           type: string
           minLength: 8
           maxLength: 128
-          description: Required when `paymentMethod` is `connected_wallet`.
+          description: >
+            Required when `paymentMethod` is `connected_wallet`. The wallet that signs `walletSteps`;
+            refunds go back to it, so `refundTo` is not needed.
         payerDetails:
           $ref: "#/components/schemas/PayerDetails"
           description: >
@@ -336,10 +338,11 @@ components:
 
     CreateCollectionRequest:
       type: object
-      required: [destinationChainKey, destinationCurrency, destinationAddress]
+      required: [destinationChainKey, destinationCurrency]
       description: >
         Specify settlement with `destinationChainKey`. Use token codes like `USDC` for
-        `destinationCurrency`.
+        `destinationCurrency`. Send the payout wallet as `destinationWalletId` (a saved wallet from
+        `GET /org/destinations`) or as a raw `destinationAddress`. One of the two is required.
       properties:
         embedConfig:
           $ref: "#/components/schemas/EmbedConfig"
@@ -361,6 +364,12 @@ components:
           description: Token code — `USDC` or `USDT` on Base; `USDC`, `USDT`, or `EURC` on Solana.
         destinationAddress:
           type: string
+          description: Payout wallet on the settlement network. Omit when you send `destinationWalletId`.
+        destinationWalletId:
+          type: string
+          description: >
+            Id of a saved payout wallet (`GET /org/destinations`). Used instead of `destinationAddress`.
+            If you send both, they must match.
         customerId:
           type: string
         label:
@@ -896,9 +905,87 @@ components:
           nullable: true
         recoveryInfo:
           $ref: "#/components/schemas/PayPageRecoveryInfo"
-        executeQuote:
-          type: object
-          description: Present for connected-wallet quotes — opaque Relay execution payload.
+        walletSteps:
+          type: array
+          description: >
+            Connected-wallet quotes only. What the payer's wallet must submit, in order. For each step,
+            send every item whose `status` is `incomplete`, and wait for it to confirm before the next.
+          items:
+            $ref: "#/components/schemas/WalletStep"
+
+    PayoutRecipient:
+      type: object
+      description: Who receives the cedis on a sell. The name always comes from the network's records.
+      required: [networkCode, accountNumber]
+      properties:
+        networkCode:
+          type: string
+          description: From `GET /ramps/payout-networks`, e.g. `MTN` or a bank code.
+          example: MTN
+        accountNumber:
+          type: string
+          description: Mobile money number or bank account number.
+          example: "0241234567"
+        accountName:
+          type: string
+          description: Returned by RemitFlex. Ignored on input.
+          example: AMA MENSAH
+
+    WalletStep:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Step name, e.g. `approve` or `deposit`.
+        kind:
+          type: string
+          description: "`transaction` (send it from the wallet). Other kinds are not supported through the API: use the deposit flow."
+        action:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+                description: "`incomplete` until it is done."
+              data:
+                type: object
+                description: >
+                  EVM: a transaction to send from `walletAddress` as given (`from`, `to`, `data`, `value`,
+                  `chainId`, sometimes gas fields). Solana: `instructions` and
+                  `addressLookupTableAddresses` to build, sign and send a versioned transaction.
+
+    DestinationWallet:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Send this as `destinationWalletId` when creating payment links and routes.
+        address:
+          type: string
+        label:
+          type: string
+          nullable: true
+        effectiveAt:
+          type: string
+          format: date-time
+          description: When it can receive payouts (when it was added).
+        active:
+          type: boolean
+        removedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
 
     PayEmbedConfig:
       type: object
@@ -1969,7 +2056,7 @@ components:
           completedAt: null
           recoveryInfo:
             message: If payment fails, funds return to your return address on the origin network.
-            recoveryUrl: https://relay.link/withdraw
+            recoveryUrl: https://docs.remitflex.io/security/screening#refunds-and-recovery
 
     PayPageQuotedResponse:
       value:
@@ -2031,7 +2118,7 @@ components:
           completedAt: null
           recoveryInfo:
             message: If payment fails, funds return to your return address on the origin network.
-            recoveryUrl: https://relay.link/withdraw
+            recoveryUrl: https://docs.remitflex.io/security/screening#refunds-and-recovery
 
     PayEmbedConfigResponse:
       value:
@@ -2080,6 +2167,24 @@ components:
         destinationAddress: "2dudFU32c5wsRpfRZDXBAJFirHC4hindqpKSCwwtDaAB"
         label: Pro plan
         successRedirectUrl: https://example.com/thanks
+
+    CreateCollectionSavedWalletRequest:
+      value:
+        linkMode: invoice
+        pricingType: fixed
+        amount: 50
+        destinationChainKey: solana
+        destinationCurrency: USDC
+        destinationWalletId: 3f0c9a52-7d1e-4b8a-9e2f-5c6d7e8f9a01
+        reference: ORDER-8841
+        label: Top-up
+
+    PayQuoteConnectedWalletExample:
+      value:
+        originChainKey: base
+        originCurrency: USDC
+        paymentMethod: connected_wallet
+        walletAddress: "0x8ba1f109551bD432803012645Ac136ddd64DBA72"
 
     PayQuoteRequestExample:
       value:
@@ -2291,6 +2396,140 @@ paths:
                   updatedAt:
                     type: string
                     format: date-time
+
+  /org/destinations:
+    get:
+      operationId: listDestinationWallets
+      summary: List saved payout wallets
+      description: >
+        Wallets saved on your payout allowlist. Use a wallet's `id` as `destinationWalletId` when you
+        create a payment link or payment route. Requires `api:read`.
+      tags: [Organisation]
+      security:
+        - ApiKeyAuth: []
+      responses:
+        "200":
+          description: Saved wallets
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          destinations:
+                            type: array
+                            items:
+                              $ref: "#/components/schemas/DestinationWallet"
+              example:
+                status: success
+                message: Payout allowlist fetched
+                data:
+                  destinations:
+                    - id: 3f0c9a52-7d1e-4b8a-9e2f-5c6d7e8f9a01
+                      address: "2dudFU32c5wsRpfRZDXBAJFirHC4hindqpKSCwwtDaAB"
+                      label: Treasury (Solana)
+                      effectiveAt: "2026-11-30T10:00:00.000Z"
+                      active: true
+                      removedAt: null
+                      createdAt: "2026-11-30T10:00:00.000Z"
+    post:
+      operationId: addDestinationWallet
+      summary: Save a payout wallet
+      description: >
+        Adds a wallet to your payout allowlist. Needs a code from `POST /org/step-up`, which is emailed
+        to the account owner. The wallet can receive payouts as soon as it is added, and every owner gets
+        an email alert. Requires `api:write`.
+      tags: [Organisation]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address, otp]
+              properties:
+                address:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                label:
+                  type: string
+                  maxLength: 80
+                otp:
+                  type: string
+                  description: The emailed code from `POST /org/step-up`.
+            example:
+              address: "2dudFU32c5wsRpfRZDXBAJFirHC4hindqpKSCwwtDaAB"
+              label: Treasury (Solana)
+              otp: "482913"
+      responses:
+        "201":
+          description: Wallet saved
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/DestinationWallet"
+        "401":
+          description: "Code missing, wrong or expired (`code: step_up_required`)"
+        "409":
+          description: The wallet is already saved
+
+  /org/destinations/{destinationId}:
+    delete:
+      operationId: removeDestinationWallet
+      summary: Remove a saved payout wallet
+      description: Removes the wallet from the allowlist. Existing links and routes keep their address. Requires `api:write`.
+      tags: [Organisation]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: destinationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Wallet removed
+        "404":
+          description: Not found
+
+  /org/step-up:
+    post:
+      operationId: sendStepUpCode
+      summary: Email a confirmation code
+      description: >
+        Emails a one-time code to the account owner. Sensitive changes, such as saving a payout wallet,
+        need this code. Requires `api:write`.
+      tags: [Organisation]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Code sent
+          content:
+            application/json:
+              example:
+                status: success
+                message: Code sent to your email
+                data: null
 
   /transactions:
     get:
@@ -2537,6 +2776,8 @@ paths:
                 $ref: "#/components/examples/CreateCollectionInvoiceRequest"
               checkout:
                 $ref: "#/components/examples/CreateCollectionCheckoutRequest"
+              savedWallet:
+                $ref: "#/components/examples/CreateCollectionSavedWalletRequest"
       responses:
         "201":
           $ref: "#/components/responses/Collection"
@@ -2750,7 +2991,12 @@ paths:
     post:
       operationId: quotePayPage
       summary: Quote pay page payment
-      description: Payer selects origin chain, token, and return address. Returns deposit address and send amount. Hosted pay page sends payerSource wallet. No authentication.
+      description: >
+        Payer selects origin chain and token. With `paymentMethod: deposit` (default), send `refundTo`;
+        the response has a one-time `depositAddress` and `sendAmount`. With
+        `paymentMethod: connected_wallet` (fixed amounts, EVM and Solana), send `walletAddress`; the
+        response has `walletSteps` for that wallet to sign. Quoting again replaces the previous quote,
+        and re-opens an `expired` invoice. No authentication.
       tags: [Payment links]
       security: []
       parameters:
@@ -2770,6 +3016,8 @@ paths:
             examples:
               deposit:
                 $ref: "#/components/examples/PayQuoteRequestExample"
+              connectedWallet:
+                $ref: "#/components/examples/PayQuoteConnectedWalletExample"
       responses:
         "200":
           $ref: "#/components/responses/PayPage"
@@ -3672,6 +3920,78 @@ paths:
         "404":
           description: Not found
 
+  /webhooks/{webhookEndpointId}/deliveries/{deliveryId}/replay:
+    post:
+      operationId: replayWebhookDelivery
+      summary: Replay one delivery
+      description: Sends a past delivery again with a fresh signature. The new delivery has `X-Remitflex-Replay-Of` set to the original id. Requires `api:write`.
+      tags: [Webhooks]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: webhookEndpointId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Replay queued
+          content:
+            application/json:
+              example:
+                status: success
+                message: Webhook delivery replay queued
+                data:
+                  deliveryId: 9b2e1c4d-5f6a-4b7c-8d9e-0a1b2c3d4e5f
+                  queued: true
+
+  /webhooks/{webhookEndpointId}/replay-abandoned:
+    post:
+      operationId: replayAbandonedWebhooks
+      summary: Replay abandoned deliveries
+      description: Queues every delivery that ran out of retries, newest first. Use it after an outage on your side. Requires `api:write`.
+      tags: [Webhooks]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: webhookEndpointId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                since:
+                  type: string
+                  format: date-time
+                  description: Only deliveries created at or after this time.
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  default: 50
+            example:
+              since: "2026-11-30T00:00:00.000Z"
+              limit: 50
+      responses:
+        "200":
+          description: Replays queued
+
   /webhooks/{webhookEndpointId}/test:
     post:
       operationId: testWebhookEndpoint
@@ -3801,7 +4121,7 @@ paths:
       operationId: simulateSandboxProvider
       summary: Force-complete a simulated provider request
       description: |
-        Test environment only. Immediately completes a pending simulated Relay or StRails request. Requires a write scope (`api:write`, `api:write`, `api:write`, or `api:write`).
+        Test environment only. Immediately completes a pending simulated crypto-routing (`relay`) or cNGN (`strails`) request. Requires a write scope (`api:write`, `api:write`, `api:write`, or `api:write`).
       tags: [Sandbox]
       security:
         - ApiKeyAuth: []
@@ -3900,6 +4220,66 @@ paths:
         "200":
           description: "`mobile_money` and `bank_transfer`."
 
+  /ramps/payout-networks:
+    get:
+      operationId: rampPayoutNetworks
+      summary: List payout networks
+      description: Mobile money networks and banks a sell can pay out to. TEST returns a fixed list.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      responses:
+        "200":
+          description: Networks
+          content:
+            application/json:
+              example:
+                status: success
+                message: Payout networks fetched
+                data:
+                  networks:
+                    - { code: MTN, name: MTN Mobile Money, type: momo }
+                    - { code: VODAFONE, name: Telecel Cash, type: momo }
+                    - { code: GCB, name: GCB Bank, type: bank }
+
+  /ramps/recipients/resolve:
+    post:
+      operationId: resolveRampRecipient
+      summary: Look up an account name
+      description: Returns the name the network holds for the account, to show before the customer confirms a sell. TEST returns `Test Recipient`.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [networkCode, accountNumber]
+              properties:
+                networkCode:
+                  type: string
+                accountNumber:
+                  type: string
+            example:
+              networkCode: MTN
+              accountNumber: "0241234567"
+      responses:
+        "200":
+          description: Account found
+          content:
+            application/json:
+              example:
+                status: success
+                message: Account found
+                data:
+                  networkCode: MTN
+                  accountNumber: "0241234567"
+                  accountName: AMA MENSAH
+        "422":
+          description: "Unknown network (`unknown_network`) or the account wasn't found."
+
   /ramps/quotes:
     post:
       operationId: createRampQuote
@@ -3935,7 +4315,10 @@ paths:
                   type: string
       responses:
         "201":
-          description: Quote with `id`, `exchangeRate`, `outputAmount`, `fees` and `expiresAt`.
+          description: >
+            Quote with `id`, `exchangeRate`, `outputAmount`, `fees`, `expiresAt` and `delivery`.
+            For LIVE sells, `delivery.estimate` is `instant` when the cedi payout can be made at once,
+            otherwise `delayed` ("This transaction may take more than 5 minutes.").
         "422":
           description: Unsupported currency, asset or network.
         "503":
@@ -3959,6 +4342,10 @@ paths:
               properties:
                 quoteId:
                   type: string
+                clientReference:
+                  type: string
+                  maxLength: 128
+                  description: Your own id. Sending the same reference again returns the original transaction.
                 walletAddress:
                   type: string
                   description: Stellar address to receive USDC.
@@ -3979,7 +4366,10 @@ paths:
     post:
       operationId: createRampOfframp
       summary: Sell USDC
-      description: Creates the off-ramp. Get the payment details from deposit instructions or SEP-24. On TEST, the cedi payout is simulated.
+      description: >
+        Creates the off-ramp. `recipient` is required on LIVE: the cedis are paid there once the USDC
+        arrives and passes screening. Get the payment details from deposit instructions or SEP-24.
+        On TEST, the cedi payout is simulated.
       tags: [Ramps]
       security:
         - RampCustomerAuth: []
@@ -3999,13 +4389,26 @@ paths:
                 payoutMethod:
                   type: string
                   example: mobile_money
+                recipient:
+                  $ref: "#/components/schemas/PayoutRecipient"
+                clientReference:
+                  type: string
+                  maxLength: 128
+                  description: Your own id. Sending the same reference again returns the original transaction.
+            example:
+              quoteId: 9c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+              walletAddress: GCUSTOMERWALLETEXAMPLE
+              payoutMethod: mobile_money
+              recipient:
+                networkCode: MTN
+                accountNumber: "0241234567"
       responses:
         "201":
-          description: The ramp transaction.
+          description: The ramp transaction, with `payoutRecipient` and `clientReference`.
         "409":
           description: Quote already used or expired.
         "422":
-          description: Invalid wallet address (`invalid_wallet_address`).
+          description: "Invalid wallet address (`invalid_wallet_address`), `recipient_required` on LIVE, or `unknown_network`."
 
   /ramps/transactions:
     get:
@@ -4110,6 +4513,142 @@ paths:
       responses:
         "200":
           description: The updated settings.
+
+  /org/ramps/quotes:
+    post:
+      operationId: createOrgRampQuote
+      summary: Create a quote (API key)
+      description: >
+        For merchants selling as themselves with an API key. Your organisation is the customer of
+        record. Same body as `POST /ramps/quotes`. Requires `api:write` and the `ramps` product.
+      tags: [Ramps merchant]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [direction, fiatCurrency, cryptoAsset, network, inputAmount]
+              properties:
+                direction:
+                  type: string
+                  enum: [onramp, offramp]
+                fiatCurrency:
+                  type: string
+                cryptoAsset:
+                  type: string
+                network:
+                  type: string
+                inputAmount:
+                  type: string
+            example:
+              direction: offramp
+              fiatCurrency: GHS
+              cryptoAsset: USDC
+              network: stellar
+              inputAmount: "25"
+      responses:
+        "201":
+          description: Quote with `id`, `outputAmount` (cedis), `expiresAt` and `delivery`.
+
+  /org/ramps/offramps:
+    post:
+      operationId: createOrgRampOfframp
+      summary: Sell USDC (API key)
+      description: >
+        Creates a sell for your organisation and returns where to send the USDC: `deposit.account`
+        with `deposit.memo` (memo type `text`), for exactly `deposit.amount`. Once it arrives and passes
+        screening, the cedis are paid to `recipient`. Requires `api:write`.
+      tags: [Ramps merchant]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quoteId, walletAddress, payoutMethod]
+              properties:
+                quoteId:
+                  type: string
+                walletAddress:
+                  type: string
+                  description: The Stellar account you'll send the USDC from.
+                payoutMethod:
+                  type: string
+                  enum: [mobile_money, bank_transfer]
+                recipient:
+                  $ref: "#/components/schemas/PayoutRecipient"
+                clientReference:
+                  type: string
+                  maxLength: 128
+                  description: Your own id. Sending the same reference again returns the original sell.
+            example:
+              quoteId: 9c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+              walletAddress: GYOURSENDINGACCOUNT
+              payoutMethod: mobile_money
+              recipient:
+                networkCode: MTN
+                accountNumber: "0241234567"
+              clientReference: cashout-88412
+      responses:
+        "201":
+          description: The sell, with deposit instructions
+          content:
+            application/json:
+              example:
+                status: success
+                message: Sell created. Send the USDC to deposit.account with deposit.memo.
+                data:
+                  id: 3b8f0c2a-1d4e-4f5a-9b6c-7d8e9f0a1b2c
+                  direction: offramp
+                  status: deposit_pending
+                  fiatCurrency: GHS
+                  fiatAmount: "300.00"
+                  cryptoAsset: USDC
+                  cryptoAmount: "25.0000000"
+                  clientReference: cashout-88412
+                  payoutRecipient:
+                    networkCode: MTN
+                    accountNumber: "0241234567"
+                    accountName: AMA MENSAH
+                  deposit:
+                    network: public
+                    account: GANCHORACCOUNTEXAMPLE
+                    memo: 3b8f0c2a1d4e4f5a
+                    memoType: text
+                    assetCode: USDC
+                    assetIssuer: GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN
+                    amount: "25.0000000"
+        "422":
+          description: "`recipient_required` on LIVE, `unknown_network`, or the account wasn't found."
+
+  /org/ramps/transactions/by-reference/{clientReference}:
+    get:
+      operationId: getOrgRampTransactionByReference
+      summary: Get a transaction by your reference
+      description: Looks up one of your organisation's transactions by `clientReference`. Includes `deposit` while a sell waits for USDC.
+      tags: [Ramps merchant]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: clientReference
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The transaction
+        "404":
+          description: No transaction with that reference
 
   /org/ramps/transactions:
     get:

@@ -1,0 +1,49 @@
+---
+title: "Transaction screening"
+description: "Every crypto payment is screened against sanctions and risk data, before a quote and again before settlement."
+---
+
+Every crypto payment through RemitFlex is screened against sanctions lists, third-party risk data and an internal blocklist. Screening runs when a quote is created and again before funds settle. A payment is blocked if any source flags it.
+
+## Screened flows
+
+- **Payment links:** fixed and open amount, invoice and checkout, deposit address and connected wallet.
+- **Payment routes:** every deposit to a route's address.
+
+This covers the API, the hosted pay page and the embed. There are no unscreened crypto flows.
+
+## Screened addresses
+
+| Address | Where it comes from |
+| --- | --- |
+| Payer | The wallet that sends funds: the depositor, or `walletAddress` for connected-wallet payments |
+| Destination | Your payout wallet: `destinationAddress`, or the saved wallet behind `destinationWalletId` |
+| Refund address | `refundTo` on a quote or payment route |
+
+## When an address is blocked
+
+| Stage | What you see | Funds |
+| --- | --- | --- |
+| Quote | `POST /pay/{collectionId}/quote` or `POST /payment-routes` fails with HTTP 400 and `errors.errorCode: "BLOCKED_WALLET_ADDRESS"` | Nothing has moved |
+| Settlement | The payment does not complete. Its status moves to `failed` or `refunded`, and you get a `collection.updated` webhook | Not paid out. Returned to the refund address where possible |
+
+<Warning>
+Set `refundTo` to a wallet the payer controls on the origin network. An exchange deposit address may not be able to receive a refund.
+</Warning>
+
+## Unsupported sources
+
+Deposits from mixers, sanctioned services and some instant-swap or no-KYC exchanges are not supported. Deposits sent from them are blocked. We don't make case-by-case exceptions for sanctioned entities.
+
+## Refunds and recovery {#refunds-and-recovery}
+
+If a payment fails or is blocked after the deposit, funds go back to the refund address on the origin network:
+
+- **Deposit-address payments:** the `refundTo` sent with the quote, or set on the payment route.
+- **Connected-wallet payments:** the wallet that signed.
+
+Funds sent in the wrong token or on the wrong network may not be recoverable. If a refund hasn't arrived, contact [support@remitflex.io](mailto:support@remitflex.io) with the payment `id` and the deposit transaction hash.
+
+## Screening records
+
+We keep the screening result for each payment. To ask about a blocked payment, contact [support@remitflex.io](mailto:support@remitflex.io) with the payment `id` and the address.

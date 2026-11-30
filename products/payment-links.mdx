@@ -97,6 +97,8 @@ curl -X POST https://api.remitflex.io/v1/collections \
   }'
 ```
 
+To pay out to a wallet you saved in **Settings → Payout allowlist**, send `"destinationWalletId": "<wallet id>"` instead of `destinationAddress`. List saved wallets and their ids with `GET /org/destinations` (API reference → Organisation).
+
 Share `payUrl`. The payer quotes and pays on that same id. Poll `GET /collections/{collectionId}` or `GET /pay/{collectionId}` for status (for invoices, both use the same `{collectionId}`).
 
 ### Create a checkout link
@@ -221,6 +223,55 @@ Collected `payerDetails` appear on `GET /collections/{collectionId}` and checkou
 
 On the hosted pay page, **Connect wallet** is available for **EVM and Solana** fixed-amount payments. **Bitcoin and Tron** payers use **Send manually** — copy the deposit address and pay from any wallet or exchange.
 
+### Connect wallet through the API {#connect-wallet-api}
+
+You can run a connected-wallet payment without the hosted page. Quote with the paying wallet:
+
+```bash
+curl -X POST https://api.remitflex.io/v1/pay/{collectionId}/quote \
+  -H "Content-Type: application/json" \
+  -d '{
+    "originChainKey": "base",
+    "originCurrency": "USDC",
+    "paymentMethod": "connected_wallet",
+    "walletAddress": "0xPAYER_WALLET"
+  }'
+```
+
+`refundTo` is not needed: refunds go back to `walletAddress`. The response has no deposit address. It has `walletSteps`: the transactions that wallet must submit, in order.
+
+```json
+"walletSteps": [
+  { "id": "approve", "kind": "transaction",
+    "items": [{ "status": "incomplete",
+      "data": { "from": "0xPAYER_WALLET", "to": "0x…", "data": "0x095ea7b3…", "value": "0", "chainId": 8453 } }] },
+  { "id": "deposit", "kind": "transaction",
+    "items": [{ "status": "incomplete",
+      "data": { "from": "0xPAYER_WALLET", "to": "0x…", "data": "0x…", "value": "0", "chainId": 8453 } }] }
+]
+```
+
+For each step in order, send every item whose `status` is `incomplete`:
+
+- **EVM:** send `data` as a normal transaction from `walletAddress`, with `to`, `data`, `value` and `chainId` exactly as given. Wait for it to confirm before the next step. The `approve` step appears only when the token needs an approval.
+- **Solana:** `data` holds `instructions` and `addressLookupTableAddresses`. Build a versioned transaction, sign it with `walletAddress` and send it.
+
+```javascript
+// EVM, with viem
+for (const step of quote.walletSteps) {
+  for (const item of step.items) {
+    if (item.status !== "incomplete") continue;
+    const { to, data, value, chainId } = item.data;
+    const hash = await walletClient.sendTransaction({
+      account, chain: chainFor(chainId), to, data, value: BigInt(value ?? 0),
+    });
+    await publicClient.waitForTransactionReceipt({ hash });
+  }
+}
+```
+
+Sign with the same wallet you quoted with, don't change the calldata, and send before `quoteValidUntil`. Only `kind: "transaction"` steps are supported through the API; use the deposit flow if you get another kind. You don't need to report the transaction hash: status moves through the usual webhooks to `completed`.
+
 - **Invoice:** quote on the invoice `id`.
 - **Checkout:** quote on the **parent** checkout `id` → response uses the new **session** id for deposit and status.
 
@@ -237,7 +288,12 @@ On the hosted pay page, **Connect wallet** is available for **EVM and Solana** f
 
 On `completed`, `refunded`, and `failed`, Remitflex emails a receipt to the creating dashboard user. When **customer receipts** are enabled for the organisation (dashboard **Settings**, or `PATCH /v1/org/settings`), the payer (if an email was collected) and linked customer are emailed too.
 
-Fixed pricing: quote expires in ~1 min (`quoteValidUntil`). Open pricing: re-quote on the same origin reuses the deposit address.
+### Expiry
+
+- **Fixed amount:** if no deposit arrives before `quoteValidUntil`, the payment moves to `expired`.
+- **Open amount:** if no deposit arrives within **24 hours** of the quote, it moves to `expired`. Re-quoting on the same origin reuses the deposit address.
+- **Expired invoices can be paid again:** quoting the invoice again re-opens it with a fresh quote. You can also cancel an expired invoice. Checkout sessions just expire; the parent link starts a new session for the next payer.
+- **Late deposits still count:** if funds arrive after expiry, the payment moves to `deposit_received` and then `completed`. Always act on the latest status.
 
 ## Embed {#embed}
 

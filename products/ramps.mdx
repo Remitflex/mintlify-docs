@@ -24,7 +24,17 @@ Remitflex **Ramps** let end customers move between Ghana cedis (GHS) and **USDC 
 
 - **Buy (on-ramp):** creating the transaction simulates the cedi payment, then Remitflex sends **real Testnet USDC** to the wallet.
 - **Sell (off-ramp):** after USDC reaches the anchor with the right memo and the transaction screening step passes, the cedi payout is simulated through to `completed`.
+- **Recipients:** sells still take a `recipient`, but it's optional and `POST /ramps/recipients/resolve` returns `Test Recipient`.
 - **Test customers:** `POST /v1/ramp-customers/auth/test-user` (or **Continue as test user**) creates a separate, pre-approved customer with its own history. Its KYC is simulated. A Stellar wallet that returns keeps its existing test customer.
+
+## How LIVE sells are paid
+
+1. The sell names a **recipient**: a mobile money network or bank, and the account number. The account name comes from the network, so cedis can't go to a mistyped name.
+2. The customer sends the USDC to the anchor account with the memo.
+3. Once it arrives and passes screening, the cedis are paid to the recipient and the sell moves `settlement_pending` → `payout_pending` → `completed`. A failed payout ends in `payout_failed`.
+4. A payment that needs a person's check waits in review until RemitFlex approves it.
+
+The quote's `delivery.estimate` is `instant` when the payout can be made at once. Otherwise it's `delayed` ("This transaction may take more than 5 minutes."), and payouts are made oldest first.
 
 ## Wallet requirements
 
@@ -75,9 +85,24 @@ curl -s -X POST "$API_BASE/ramps/onramps" -H "Authorization: Bearer $TOKEN" -H '
 curl -s "$API_BASE/ramps/transactions/<transaction id>" -H "Authorization: Bearer $TOKEN"
 ```
 
-To sell, create the quote with `"direction":"offramp"`, call `POST /ramps/offramps` with `"payoutMethod":"mobile_money"`, then get the account and memo from `GET /stellar/deposit-instructions/<transaction id>`. Send exactly that amount with that text memo.
+To sell:
 
-Discovery: `GET /ramps/supported-currencies`, `/ramps/supported-assets`, `/ramps/payment-methods`, `/ramps/payout-methods`.
+1. Create the quote with `"direction":"offramp"`.
+2. List payout networks with `GET /ramps/payout-networks`, and show the account name from `POST /ramps/recipients/resolve` before the customer confirms.
+3. Call `POST /ramps/offramps` with the recipient:
+
+```bash
+curl -X POST "$API_BASE/ramps/offramps" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"quoteId":"<quote id>","walletAddress":"G...","payoutMethod":"mobile_money",
+       "recipient":{"networkCode":"MTN","accountNumber":"0241234567"},
+       "clientReference":"order-123"}'
+```
+
+4. Get the account and memo from `GET /stellar/deposit-instructions/<transaction id>`. Send exactly that amount with that text memo.
+
+`recipient` is required on LIVE. `clientReference` is optional: your own id, returned on the transaction and in webhooks; sending it again returns the original transaction.
+
+Discovery: `GET /ramps/supported-currencies`, `/ramps/supported-assets`, `/ramps/payment-methods`, `/ramps/payout-methods`, `/ramps/payout-networks`.
 
 ## Stellar SEPs
 
@@ -88,13 +113,19 @@ Home domain: **`api.remitflex.io`**. SEP endpoints allow any browser origin (`Ac
 | **SEP-1** | `GET /.well-known/stellar.toml` | Anchor discovery |
 | **SEP-10** | `GET/POST /sep10/auth` | JSON or form-urlencoded. No `client_domain` or memo support yet |
 | **SEP-12** | `GET/PUT /sep12/customer` | See below |
+| **SEP-6** | `/sep6/*` | Non-interactive deposit and withdraw |
 | **SEP-24** | `/sep24/*` | Interactive deposit and withdraw |
+| **SEP-38** | `GET /sep38/info`, `/sep38/price` | Indicative GHS prices |
 
-SEP-6, SEP-31 and SEP-38 aren't offered.
+SEP-31 isn't offered.
+
+### SEP-6
+
+`GET /sep6/withdraw` takes the recipient as `dest` (mobile money number or bank account number) and `dest_extra` (payout network code, e.g. `MTN`), as `/sep6/info` lists. On LIVE, a withdrawal without them is refused. The response has the anchor `account_id`, a text `memo` and the amount to send.
 
 ### SEP-24
 
-Authenticate with SEP-10, then `POST /sep24/transactions/{deposit,withdraw}/interactive` with JSON, form or multipart bodies. Open the returned `url` for the hosted flow.
+Authenticate with SEP-10, then `POST /sep24/transactions/{deposit,withdraw}/interactive` with JSON, form or multipart bodies. Open the returned `url` for the hosted flow. For withdrawals, the hosted flow asks for the network and account and shows the account name before the customer confirms.
 
 The returned `id` works for the whole transaction. `GET /sep24/transaction?id=<id>` answers `{ "transaction": { ... } }`:
 
@@ -116,4 +147,23 @@ The returned `id` works for the whole transaction. `GET /sep24/transaction?id=<i
 
 Merchants set on/off, markup and limits on the **Ramps** page in the [dashboard](https://dashboard.remitflex.io), or with `GET/PATCH /v1/org/ramps-config`.
 
-The page gives each merchant a link, `https://dashboard.remitflex.io/ramps?org=<org id>`. Customers using it see the merchant's name and get its settings, and their quotes and transactions are credited to the merchant, who can list them with `GET /v1/org/ramps/transactions` and receive `ramp.quote.created`, `ramp.transaction.created` and `ramp.transaction.updated` [webhooks](/guides/webhooks).
+The page gives each merchant a link, `https://dashboard.remitflex.io/ramps?org=<org id>`. Customers using it see the merchant's name and get its settings, and their quotes and transactions are credited to the merchant, who can list them with `GET /v1/org/ramps/transactions` and receive `ramp.quote.created`, `ramp.transaction.created` and `ramp.transaction.updated` [webhooks](/guides/webhooks). Transaction webhooks include `clientReference`.
+
+### Sell with your API key
+
+A merchant can sell USDC for cedis as itself, with an API key (`api:write`, `ramps` product). Your organisation is the customer of record, and you send the USDC from your own Stellar account.
+
+```bash
+# Quote
+curl -X POST https://api.remitflex.io/v1/org/ramps/quotes \
+  -H "Authorization: Bearer $REMITFLEX_API_KEY" -H "Idempotency-Key: $(uuidgen)" -H "Content-Type: application/json" \
+  -d '{"direction":"offramp","fiatCurrency":"GHS","cryptoAsset":"USDC","network":"stellar","inputAmount":"25"}'
+
+# Sell: returns deposit.account, deposit.memo and deposit.amount
+curl -X POST https://api.remitflex.io/v1/org/ramps/offramps \
+  -H "Authorization: Bearer $REMITFLEX_API_KEY" -H "Idempotency-Key: $(uuidgen)" -H "Content-Type: application/json" \
+  -d '{"quoteId":"<quote id>","walletAddress":"G<your account>","payoutMethod":"mobile_money",
+       "recipient":{"networkCode":"MTN","accountNumber":"0241234567"},"clientReference":"cashout-88412"}'
+```
+
+Send exactly `deposit.amount` USDC to `deposit.account` with `deposit.memo` (memo type `text`). Track it with `ramp.transaction.updated` webhooks, or `GET /v1/org/ramps/transactions/by-reference/{clientReference}`. The same `clientReference` twice returns the original sell, so a retry never creates a second one.
