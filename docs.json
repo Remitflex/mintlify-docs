@@ -102,6 +102,13 @@
               "guides/testing",
               "configuration/error-codes"
             ]
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "security/overview",
+              "security/screening"
+            ]
           }
         ]
       },
@@ -124,7 +131,11 @@
               "GET /org/settings",
               "PATCH /org/settings",
               "GET /me/features",
-              "POST /features/{code}/request"
+              "POST /features/{code}/request",
+              "GET /org/destinations",
+              "POST /org/destinations",
+              "DELETE /org/destinations/{destinationId}",
+              "POST /org/step-up"
             ]
           },
           {
@@ -266,6 +277,8 @@
               "DELETE /webhooks/{webhookEndpointId}",
               "POST /webhooks/{webhookEndpointId}/rotate-secret",
               "GET /webhooks/{webhookEndpointId}/deliveries",
+              "POST /webhooks/{webhookEndpointId}/deliveries/{deliveryId}/replay",
+              "POST /webhooks/{webhookEndpointId}/replay-abandoned",
               "POST /webhooks/{webhookEndpointId}/test"
             ]
           },
