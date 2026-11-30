@@ -131,7 +131,7 @@ components:
           type: string
           description: >
             Id of a saved payout wallet (`GET /org/destinations`). Used instead of `destinationAddress`.
-            If you send both, they must match.
+            If you send both, they must match. The wallet must be saved for `destinationChainKey`.
         refundTo:
           type: string
           minLength: 8
@@ -369,7 +369,7 @@ components:
           type: string
           description: >
             Id of a saved payout wallet (`GET /org/destinations`). Used instead of `destinationAddress`.
-            If you send both, they must match.
+            If you send both, they must match. The wallet must be saved for `destinationChainKey`.
         customerId:
           type: string
         label:
@@ -970,6 +970,13 @@ components:
           description: Send this as `destinationWalletId` when creating payment links and routes.
         address:
           type: string
+        chainKey:
+          type: string
+          nullable: true
+          description: >
+            The network the wallet is on (e.g. `base`, `solana`). Payouts to it on any other network are
+            refused with `destination_wrong_network`. Null on wallets saved before networks were recorded:
+            those match any network until re-added.
         label:
           type: string
           nullable: true
@@ -2431,6 +2438,7 @@ paths:
                   destinations:
                     - id: 3f0c9a52-7d1e-4b8a-9e2f-5c6d7e8f9a01
                       address: "2dudFU32c5wsRpfRZDXBAJFirHC4hindqpKSCwwtDaAB"
+                      chainKey: solana
                       label: Treasury (Solana)
                       effectiveAt: "2026-11-30T10:00:00.000Z"
                       active: true
@@ -2454,12 +2462,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [address, otp]
+              required: [address, chainKey, otp]
               properties:
                 address:
                   type: string
                   minLength: 8
                   maxLength: 128
+                chainKey:
+                  type: string
+                  description: Settlement network key from `GET /collections/chains` (e.g. `base`, `solana`). The address must be valid on it.
                 label:
                   type: string
                   maxLength: 80
@@ -2468,6 +2479,7 @@ paths:
                   description: The emailed code from `POST /org/step-up`.
             example:
               address: "2dudFU32c5wsRpfRZDXBAJFirHC4hindqpKSCwwtDaAB"
+              chainKey: solana
               label: Treasury (Solana)
               otp: "482913"
       responses:
