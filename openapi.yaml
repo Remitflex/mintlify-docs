@@ -913,6 +913,24 @@ components:
           items:
             $ref: "#/components/schemas/WalletStep"
 
+    PayoutRecipient:
+      type: object
+      description: Who receives the cedis on a sell. The name always comes from the network's records.
+      required: [networkCode, accountNumber]
+      properties:
+        networkCode:
+          type: string
+          description: From `GET /ramps/payout-networks`, e.g. `MTN` or a bank code.
+          example: MTN
+        accountNumber:
+          type: string
+          description: Mobile money number or bank account number.
+          example: "0241234567"
+        accountName:
+          type: string
+          description: Returned by RemitFlex. Ignored on input.
+          example: AMA MENSAH
+
     WalletStep:
       type: object
       properties:
@@ -4202,6 +4220,66 @@ paths:
         "200":
           description: "`mobile_money` and `bank_transfer`."
 
+  /ramps/payout-networks:
+    get:
+      operationId: rampPayoutNetworks
+      summary: List payout networks
+      description: Mobile money networks and banks a sell can pay out to. TEST returns a fixed list.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      responses:
+        "200":
+          description: Networks
+          content:
+            application/json:
+              example:
+                status: success
+                message: Payout networks fetched
+                data:
+                  networks:
+                    - { code: MTN, name: MTN Mobile Money, type: momo }
+                    - { code: VODAFONE, name: Telecel Cash, type: momo }
+                    - { code: GCB, name: GCB Bank, type: bank }
+
+  /ramps/recipients/resolve:
+    post:
+      operationId: resolveRampRecipient
+      summary: Look up an account name
+      description: Returns the name the network holds for the account, to show before the customer confirms a sell. TEST returns `Test Recipient`.
+      tags: [Ramps]
+      security:
+        - RampCustomerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [networkCode, accountNumber]
+              properties:
+                networkCode:
+                  type: string
+                accountNumber:
+                  type: string
+            example:
+              networkCode: MTN
+              accountNumber: "0241234567"
+      responses:
+        "200":
+          description: Account found
+          content:
+            application/json:
+              example:
+                status: success
+                message: Account found
+                data:
+                  networkCode: MTN
+                  accountNumber: "0241234567"
+                  accountName: AMA MENSAH
+        "422":
+          description: "Unknown network (`unknown_network`) or the account wasn't found."
+
   /ramps/quotes:
     post:
       operationId: createRampQuote
@@ -4237,7 +4315,10 @@ paths:
                   type: string
       responses:
         "201":
-          description: Quote with `id`, `exchangeRate`, `outputAmount`, `fees` and `expiresAt`.
+          description: >
+            Quote with `id`, `exchangeRate`, `outputAmount`, `fees`, `expiresAt` and `delivery`.
+            For LIVE sells, `delivery.estimate` is `instant` when the cedi payout can be made at once,
+            otherwise `delayed` ("This transaction may take more than 5 minutes.").
         "422":
           description: Unsupported currency, asset or network.
         "503":
@@ -4261,6 +4342,10 @@ paths:
               properties:
                 quoteId:
                   type: string
+                clientReference:
+                  type: string
+                  maxLength: 128
+                  description: Your own id. Sending the same reference again returns the original transaction.
                 walletAddress:
                   type: string
                   description: Stellar address to receive USDC.
@@ -4281,7 +4366,10 @@ paths:
     post:
       operationId: createRampOfframp
       summary: Sell USDC
-      description: Creates the off-ramp. Get the payment details from deposit instructions or SEP-24. On TEST, the cedi payout is simulated.
+      description: >
+        Creates the off-ramp. `recipient` is required on LIVE: the cedis are paid there once the USDC
+        arrives and passes screening. Get the payment details from deposit instructions or SEP-24.
+        On TEST, the cedi payout is simulated.
       tags: [Ramps]
       security:
         - RampCustomerAuth: []
@@ -4301,13 +4389,26 @@ paths:
                 payoutMethod:
                   type: string
                   example: mobile_money
+                recipient:
+                  $ref: "#/components/schemas/PayoutRecipient"
+                clientReference:
+                  type: string
+                  maxLength: 128
+                  description: Your own id. Sending the same reference again returns the original transaction.
+            example:
+              quoteId: 9c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+              walletAddress: GCUSTOMERWALLETEXAMPLE
+              payoutMethod: mobile_money
+              recipient:
+                networkCode: MTN
+                accountNumber: "0241234567"
       responses:
         "201":
-          description: The ramp transaction.
+          description: The ramp transaction, with `payoutRecipient` and `clientReference`.
         "409":
           description: Quote already used or expired.
         "422":
-          description: Invalid wallet address (`invalid_wallet_address`).
+          description: "Invalid wallet address (`invalid_wallet_address`), `recipient_required` on LIVE, or `unknown_network`."
 
   /ramps/transactions:
     get:
@@ -4412,6 +4513,142 @@ paths:
       responses:
         "200":
           description: The updated settings.
+
+  /org/ramps/quotes:
+    post:
+      operationId: createOrgRampQuote
+      summary: Create a quote (API key)
+      description: >
+        For merchants selling as themselves with an API key. Your organisation is the customer of
+        record. Same body as `POST /ramps/quotes`. Requires `api:write` and the `ramps` product.
+      tags: [Ramps merchant]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [direction, fiatCurrency, cryptoAsset, network, inputAmount]
+              properties:
+                direction:
+                  type: string
+                  enum: [onramp, offramp]
+                fiatCurrency:
+                  type: string
+                cryptoAsset:
+                  type: string
+                network:
+                  type: string
+                inputAmount:
+                  type: string
+            example:
+              direction: offramp
+              fiatCurrency: GHS
+              cryptoAsset: USDC
+              network: stellar
+              inputAmount: "25"
+      responses:
+        "201":
+          description: Quote with `id`, `outputAmount` (cedis), `expiresAt` and `delivery`.
+
+  /org/ramps/offramps:
+    post:
+      operationId: createOrgRampOfframp
+      summary: Sell USDC (API key)
+      description: >
+        Creates a sell for your organisation and returns where to send the USDC: `deposit.account`
+        with `deposit.memo` (memo type `text`), for exactly `deposit.amount`. Once it arrives and passes
+        screening, the cedis are paid to `recipient`. Requires `api:write`.
+      tags: [Ramps merchant]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quoteId, walletAddress, payoutMethod]
+              properties:
+                quoteId:
+                  type: string
+                walletAddress:
+                  type: string
+                  description: The Stellar account you'll send the USDC from.
+                payoutMethod:
+                  type: string
+                  enum: [mobile_money, bank_transfer]
+                recipient:
+                  $ref: "#/components/schemas/PayoutRecipient"
+                clientReference:
+                  type: string
+                  maxLength: 128
+                  description: Your own id. Sending the same reference again returns the original sell.
+            example:
+              quoteId: 9c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+              walletAddress: GYOURSENDINGACCOUNT
+              payoutMethod: mobile_money
+              recipient:
+                networkCode: MTN
+                accountNumber: "0241234567"
+              clientReference: cashout-88412
+      responses:
+        "201":
+          description: The sell, with deposit instructions
+          content:
+            application/json:
+              example:
+                status: success
+                message: Sell created. Send the USDC to deposit.account with deposit.memo.
+                data:
+                  id: 3b8f0c2a-1d4e-4f5a-9b6c-7d8e9f0a1b2c
+                  direction: offramp
+                  status: deposit_pending
+                  fiatCurrency: GHS
+                  fiatAmount: "300.00"
+                  cryptoAsset: USDC
+                  cryptoAmount: "25.0000000"
+                  clientReference: cashout-88412
+                  payoutRecipient:
+                    networkCode: MTN
+                    accountNumber: "0241234567"
+                    accountName: AMA MENSAH
+                  deposit:
+                    network: public
+                    account: GANCHORACCOUNTEXAMPLE
+                    memo: 3b8f0c2a1d4e4f5a
+                    memoType: text
+                    assetCode: USDC
+                    assetIssuer: GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN
+                    amount: "25.0000000"
+        "422":
+          description: "`recipient_required` on LIVE, `unknown_network`, or the account wasn't found."
+
+  /org/ramps/transactions/by-reference/{clientReference}:
+    get:
+      operationId: getOrgRampTransactionByReference
+      summary: Get a transaction by your reference
+      description: Looks up one of your organisation's transactions by `clientReference`. Includes `deposit` while a sell waits for USDC.
+      tags: [Ramps merchant]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: clientReference
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The transaction
+        "404":
+          description: No transaction with that reference
 
   /org/ramps/transactions:
     get:

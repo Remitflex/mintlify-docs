@@ -196,6 +196,8 @@
                   "GET /ramps/supported-assets",
                   "GET /ramps/payment-methods",
                   "GET /ramps/payout-methods",
+                  "GET /ramps/payout-networks",
+                  "POST /ramps/recipients/resolve",
                   "POST /ramps/quotes",
                   "POST /ramps/onramps",
                   "POST /ramps/offramps",
@@ -209,6 +211,9 @@
                 "pages": [
                   "GET /org/ramps-config",
                   "PATCH /org/ramps-config",
+                  "POST /org/ramps/quotes",
+                  "POST /org/ramps/offramps",
+                  "GET /org/ramps/transactions/by-reference/{clientReference}",
                   "GET /org/ramps/transactions"
                 ]
               },
