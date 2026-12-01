@@ -731,6 +731,16 @@ components:
         depositTxHash:
           type: string
           nullable: true
+        sender:
+          type: string
+          nullable: true
+          description: >-
+            Wallet that paid into the route, read from the deposit transaction on
+            the origin network (EVM and Tron: the token transfer's sender, or the
+            transaction's sender for native coins; Bitcoin: the first input's
+            address). Null until the deposit transaction is seen, and on networks
+            where it can't be read. If the payer sent from an exchange, this is
+            the exchange's wallet.
         inTxHashes:
           type: array
           items:
@@ -1803,6 +1813,7 @@ components:
               amountOut: "249.50"
               amountOutUsd: "249.50"
               depositTxHash: "0xabc123def456"
+              sender: "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE"
               inTxHashes: ["0xabc123def456"]
               outTxHashes: ["0xdef456abc123"]
               failReason: null

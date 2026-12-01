@@ -54,6 +54,17 @@ curl -X POST https://api.remitflex.io/v1/payment-routes \
 
 Response includes `depositAddress` — share with payers on the origin network.
 
+## Deposits
+
+Each deposit to a route's address is listed under `GET /payment-routes/{paymentRouteId}/deposits` and sent in `payment_route.deposit.updated` webhooks. Useful fields:
+
+| Field | Description |
+|-------|-------------|
+| `origin` / `destination` | Network and token sent, and network and token you receive |
+| `amountIn` / `amountOut` | Amount sent, and amount you receive after conversion and fees (plus `amountInUsd` / `amountOutUsd`) |
+| `depositTxHash` | The payer's transaction on the origin network |
+| `sender` | Wallet that paid into the route, read from `depositTxHash`. `null` until that transaction is seen, or on networks where it can't be read. A payer sending from an exchange shows the exchange's wallet |
+
 ## Status
 
 `active` → `archived` (via `DELETE`). Deposits appear in [Transactions](/products/transactions) as `kind: payment_route`.
