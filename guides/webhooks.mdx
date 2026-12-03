@@ -58,6 +58,8 @@ Compare `v1` from the header to `expected` (constant-time). Reject if the timest
 
 `data` is a resource snapshot. Status transitions include `previousStatus` and `status` (`previousStatus` is `null` on create).
 
+`collection.updated` also carries `amountType`, `expectedAmountOut` (what the quote said arrives), `receivedAmountOut` (what arrived, once known), `outTxHashes` (payout transactions on the destination network) and `failReason`.
+
 ## Event catalog
 
 | Family | Types |
