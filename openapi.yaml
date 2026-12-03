@@ -151,6 +151,13 @@ components:
       type: string
       enum: [fixed, open]
 
+    CollectionAmountType:
+      type: string
+      enum: [receive, send]
+      description: |
+        receive: a fixed `amount` is what the payee receives, in `destinationCurrency` (default).
+        send: a fixed `amount` is what the payer sends, in `originCurrency` on `originChainKey`; the quote says what arrives. Fixed invoices only.
+
     CollectionLinkMode:
       type: string
       enum: [invoice, checkout]
@@ -355,7 +362,16 @@ components:
         amount:
           type: number
           exclusiveMinimum: 0
-          description: Required when pricingType is fixed; omit for open links.
+          description: Required when pricingType is fixed; omit for open links. With amountType send, what the payer sends.
+        amountType:
+          $ref: "#/components/schemas/CollectionAmountType"
+          default: receive
+        originChainKey:
+          type: string
+          description: Required with amountType send (e.g. solana); refused otherwise. Quotes must use this network.
+        originCurrency:
+          type: string
+          description: Required with amountType send (e.g. USDC); refused otherwise. Quotes must use this token.
         destinationChainKey:
           type: string
           description: Settlement network — `base` or `solana`.
@@ -452,6 +468,8 @@ components:
           $ref: "#/components/schemas/CollectionLinkMode"
         pricingType:
           $ref: "#/components/schemas/CollectionPricingType"
+        amountType:
+          $ref: "#/components/schemas/CollectionAmountType"
         payerSource:
           type: string
           enum: [wallet, exchange]
@@ -815,6 +833,8 @@ components:
           $ref: "#/components/schemas/EmbedConfig"
         pricingType:
           $ref: "#/components/schemas/CollectionPricingType"
+        amountType:
+          $ref: "#/components/schemas/CollectionAmountType"
         payerSource:
           type: string
           enum: [wallet, exchange]
