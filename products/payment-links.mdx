@@ -56,6 +56,30 @@ Both modes support **`pricingType`**:
 - **Checkout + fixed** — “Buy this product for $49” (new session each visit)
 - **Checkout + open** — “Donate any amount” (new session each visit)
 
+### Fix what the payer sends
+
+By default a fixed `amount` is what you receive, in `destinationCurrency`. For a fixed **invoice**, send `"amountType": "send"` with the origin instead, and `amount` is what the payer sends, in `originCurrency` on `originChainKey`. The quote then tells you what arrives.
+
+```bash
+curl -X POST https://api.remitflex.io/v1/collections \
+  -H "Authorization: Bearer $REMITFLEX_API_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "linkMode": "invoice",
+    "pricingType": "fixed",
+    "amountType": "send",
+    "amount": 100,
+    "originChainKey": "solana",
+    "originCurrency": "USDC",
+    "destinationChainKey": "bitcoin",
+    "destinationCurrency": "BTC",
+    "destinationAddress": "bc1q..."
+  }'
+```
+
+Quote it with that same origin and the deposit flow (`POST /pay/{collectionId}/quote` with `refundTo`). The response has `depositAddress`, `quoteValidUntil` and `expectedAmountOut`, what the recipient gets. Send exactly `sendAmount` before `quoteValidUntil`. A quote on another network or token is refused with 422, and connected-wallet payments aren't available for these invoices.
+
 ### When to use which
 
 **Choose invoice** when you create a link for a specific payment event — billing a client, a one-off request, an API-generated link per order line.
